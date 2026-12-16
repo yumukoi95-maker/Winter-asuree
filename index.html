@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SKYLINE ATHLETICS: WINTER SCHOOL EDITION</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #071426;
+      font-family: 'Outfit', sans-serif; color: #f8fafc;
+    }
+    #game-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1;
+    }
+    .ui-layer {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    }
+    .interactive { pointer-events: auto; }
+
+    /* Frosted Winter Glass Panels */
+    .frost-panel {
+      background: linear-gradient(135deg, rgba(12, 30, 58, 0.80), rgba(24, 58, 98, 0.68));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(186, 230, 253, 0.35);
+      box-shadow: 0 18px 45px rgba(2, 12, 27, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .winter-btn {
+      position: relative;
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid rgba(224, 242, 254, 0.65);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.14s cubic-bezier(.2,.8,.2,1), box-shadow 0.14s ease, filter 0.14s ease;
+      cursor: pointer;
+    }
+    .winter-btn:hover, .winter-btn.focused {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.65), 0 0 0 3px #fde047;
+      filter: brightness(1.1);
+    }
+    .winter-btn:active { transform: translateY(1px) scale(0.98); }
+    .winter-btn-gold {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+      color: #0f172a;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+    .winter-btn-rose {
+      background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+    .winter-btn-dark {
+      background: linear-gradient(135deg, rgba(15, 34, 64, 0.90), rgba(8, 20, 42, 0.94));
+      border: 1.5px solid rgba(186, 230, 253, 0.30);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .winter-btn-dark:hover, .winter-btn-dark.focused {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.45), 0 0 0 3px #7dd3fc;
+    }
+    .card-selectable {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .card-selectable:hover, .card-selectable.focused {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 12px 26px rgba(56, 189, 248, 0.45), 0 0 0 3px #fde047;
+    }
+    .card-p1 { box-shadow: 0 0 0 3px #38bdf8, 0 10px 24px rgba(56, 189, 248, 0.55) !important; }
+    .card-p2 { box-shadow: 0 0 0 3px #fb7185, 0 10px 24px rgba(251, 113, 133, 0.55) !important; }
+
+    .title-glow {
+      text-shadow: 0 4px 0 #0c2d57, 0 10px 32px rgba(56, 189, 248, 0.75);
+    }
+    .ps-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 999px;
+      font-weight: 900; font-size: 13px; line-height: 1;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(255,255,255,0.45);
+    }
+    .ps-cross { color: #60a5fa; border-color: #60a5fa; }
+    .ps-circle { color: #f87171; border-color: #f87171; }
+    .ps-square { color: #f472b6; border-color: #f472b6; }
+
+    .speed-lines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background: radial-gradient(circle at center, transparent 48%, rgba(125, 211, 252, 0.34) 100%);
+      opacity: 0; transition: opacity 0.15s ease;
+    }
+    .split-divider {
+      position: fixed; top: 0; bottom: 0; left: 50%; width: 4px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #7dd3fc, #fde047, #fb7185);
+      box-shadow: 0 0 16px rgba(0,0,0,0.75);
+      z-index: 9; pointer-events: none;
+    }
+    .countdown-pop { animation: popIn 0.45s cubic-bezier(.17,.89,.32,1.28); }
+    @keyframes popIn {
+      0% { transform: scale(2.1); opacity: 0; }
+      70% { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .hype-pop { animation: hypeFloat 1.05s cubic-bezier(.16,.84,.44,1) forwards; }
+    @keyframes hypeFloat {
+      0% { transform: translate(-50%, 10px) scale(0.6); opacity: 0; }
+      20% { transform: translate(-50%, -12px) scale(1.15); opacity: 1; }
+      80% { transform: translate(-50%, -32px) scale(1.0); opacity: 1; }
+      100% { transform: translate(-50%, -52px) scale(0.9); opacity: 0; }
+    }
+    .font-tech { font-family: 'Rajdhani', sans-serif; }
+    .hidden-screen { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15,23,42,0.45); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: rgba(125,211,252,0.7); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <!-- Main 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Frost Speed Lines & Split Divider -->
+  <div id="speed-lines" class="speed-lines"></div>
+  <div id="split-divider" class="split-divider hidden-screen"></div>
+
+  <!-- Top-Right Persistent Status Bar -->
+  <div class="fixed top-3 right-3 z-30 flex items-center gap-2 interactive">
+    <div id="badge-p1-pad" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full frost-panel text-xs font-bold tracking-wide text-sky-100">
+      <span class="w-2.5 h-2.5 rounded-full bg-slate-400" id="dot-p1-pad"></span>
+      <span id="txt-p1-pad">P1: KEYBOARD</span>
+    </div>
+    <div id="badge-p2-pad" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full frost-panel text-xs font-bold tracking-wide text-sky-100">
+      <span class="w-2.5 h-2.5 rounded-full bg-slate-400" id="dot-p2-pad"></span>
+      <span id="txt-p2-pad">P2: KEYBOARD</span>
+    </div>
+    <button id="btn-touch-toggle" class="px-3 py-1.5 rounded-full frost-panel text-xs font-extrabold hover:brightness-125 transition flex items-center gap-1.5">
+      <span>📱</span> <span class="hidden sm:inline" id="touch-lbl">TOUCH: OFF</span>
+    </button>
+    <button id="btn-audio-toggle" class="px-3 py-1.5 rounded-full frost-panel text-xs font-extrabold hover:brightness-125 transition flex items-center gap-1.5">
+      <span id="audio-icon">🔊</span> <span class="hidden sm:inline">AUDIO</span>
+    </button>
+    <button id="btn-controls-top" class="px-3 py-1.5 rounded-full frost-panel text-xs font-extrabold hover:brightness-125 transition flex items-center gap-1.5">
+      <span>🎮</span> <span class="hidden sm:inline">CONTROLS</span>
+    </button>
+  </div>
+
+  <!-- Toast Banner & Hype Popups -->
+  <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full frost-panel text-sm font-extrabold tracking-wide text-amber-200 opacity-0 transition-opacity duration-300 pointer-events-none"></div>
+  <div id="hype-container" class="fixed inset-0 pointer-events-none z-25"></div>
+
+  <!-- ==================== 1. TITLE SCREEN ==================== -->
+  <div id="screen-title" class="ui-layer flex flex-col items-center justify-between py-9 px-4">
+    <div class="mt-4 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-400/20 border border-sky-200/60 text-sky-100 text-xs font-extrabold tracking-widest uppercase mb-3 shadow-lg">
+        <span>❄️</span> WINTER SCHOOL CHAMPIONSHIP • 19 REALISTIC ATHLETES • 10 HUGE STAGES + ARENA <span>❄️</span>
+      </div>
+      <h1 class="text-5xl sm:text-7xl md:text-8xl font-black italic tracking-tight title-glow leading-none">
+        <span class="bg-clip-text text-transparent bg-gradient-to-b from-white via-sky-100 to-cyan-300">SKYLINE</span>
+        <span class="bg-clip-text text-transparent bg-gradient-to-b from-amber-200 via-amber-300 to-orange-400">ATHLETICS</span>
+      </h1>
+      <div class="text-lg sm:text-2xl font-black tracking-[0.26em] text-sky-200 uppercase mt-1 drop-shadow">
+        ❄️ WINTER SCHOOL EDITION ❄️
+      </div>
+      <p class="text-sky-100/90 font-bold tracking-[0.14em] text-[10px] sm:text-xs mt-2 uppercase max-w-3xl mx-auto">
+        T.KOI • JOE • YUIKA • ANNE • SOWA • HONOKA • SAKITO • SORA • SARA • YUTO • AO • HARUAKI • KYOMA • FUMIO • HANAMI • HIMARI • AISEI • YAYOI • FUKI
+      </p>
+    </div>
+
+    <div class="flex flex-col items-center gap-3.5 interactive mb-3 w-full max-w-xl">
+      <div class="frost-panel rounded-full p-1 flex items-center gap-1">
+        <button id="btn-field-19" class="px-4 py-1.5 rounded-full text-xs font-black tracking-wide bg-amber-300 text-slate-950 transition">
+          ❄️ ALL 19 FESTIVAL
+        </button>
+        <button id="btn-field-8" class="px-4 py-1.5 rounded-full text-xs font-black tracking-wide text-sky-100 hover:text-white transition">
+          ⚡ 8 RACERS (PRO)
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-4 w-full justify-center">
+        <button id="btn-play-1p" class="winter-btn winter-btn-gold rounded-2xl px-7 py-4 text-lg font-black tracking-wide flex-1 flex items-center justify-center gap-2">
+          <span>🎿</span> 1P WINTER ADVENTURE
+        </button>
+        <button id="btn-play-2p" class="winter-btn winter-btn-rose rounded-2xl px-7 py-4 text-lg font-black tracking-wide flex-1 flex items-center justify-center gap-2">
+          <span>👥</span> 2P SPLIT-SCREEN
+        </button>
+      </div>
+    </div>
+
+    <div class="frost-panel rounded-full px-5 py-2 text-xs sm:text-sm font-semibold text-sky-100 flex flex-wrap items-center justify-center gap-4">
+      <span class="flex items-center gap-1.5"><span class="ps-badge ps-cross">✕</span> / ENTER: Select</span>
+      <span class="flex items-center gap-1.5"><span class="ps-badge">L</span> / D-Pad: Navigate</span>
+      <span class="flex items-center gap-1.5">🔌 Plug in 1 or 2 PS5 DualSense Controllers anytime!</span>
+    </div>
+  </div>
+
+  <!-- ==================== 2. CHARACTER SELECT (19 REALISTIC WINTER ATHLETES) ==================== -->
+  <div id="screen-charselect" class="ui-layer hidden-screen flex flex-col justify-between p-3 sm:p-5">
+    <div class="flex items-center justify-between interactive">
+      <button id="btn-char-back" class="winter-btn-dark rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2">
+        <span class="ps-badge ps-circle">○</span> BACK
+      </button>
+      <div class="text-center">
+        <h2 class="text-xl sm:text-3xl font-black italic tracking-wide title-glow">❄️ SELECT WINTER ATHLETE (19 ROSTER)</h2>
+        <p id="char-mode-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-200 tracking-widest uppercase">1P WINTER ADVENTURE • ALL 19 FESTIVAL</p>
+      </div>
+      <button id="btn-char-confirm" class="winter-btn winter-btn-gold rounded-xl px-5 py-2.5 text-sm sm:text-base font-black tracking-wide flex items-center gap-2">
+        <span class="ps-badge ps-cross">✕</span> STAGES
+      </button>
+    </div>
+
+    <div class="flex-1 flex flex-col lg:flex-row items-stretch justify-between gap-4 my-3 overflow-hidden">
+      <div class="frost-panel rounded-2xl p-3 w-full lg:w-[46%] xl:w-[44%] flex flex-col interactive max-h-[42vh] lg:max-h-full">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="text-xs font-black tracking-widest text-sky-200 uppercase">WINTER SCHOOL TEAM (19 ATHLETES)</span>
+          <span id="p2-hint-txt" class="text-[10px] font-bold text-rose-200 hidden-screen">P2: Shift+Click or Pad 2</span>
+        </div>
+        <div id="roster-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 overflow-y-auto pr-1 flex-1"></div>
+      </div>
+
+      <div class="flex-1 flex flex-col justify-end items-end gap-3 pointer-events-none">
+        <div class="flex flex-col sm:flex-row gap-3 w-full justify-end">
+          <div id="p1-stat-panel" class="frost-panel rounded-2xl p-3.5 w-full sm:w-64 interactive">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded-full bg-sky-400/30 border border-sky-300 text-sky-100 text-[10px] font-black">PLAYER 1</span>
+              <span id="p1-role-tag" class="text-[11px] font-bold text-amber-200">BALANCED COACH</span>
+            </div>
+            <h3 id="p1-char-name" class="text-xl font-black tracking-wide leading-tight">T.Koi</h3>
+            <p id="p1-char-desc" class="text-[11px] text-sky-100/80 mb-2.5">Adult Man • Crimson & Gold Parka</p>
+            <div class="space-y-1 text-[11px] font-bold">
+              <div class="flex items-center gap-2"><span class="w-16 text-sky-200">SPEED</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p1-bar-speed" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full transition-all duration-300" style="width:90%"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-16 text-emerald-200">JUMP</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p1-bar-jump" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full transition-all duration-300" style="width:88%"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-16 text-amber-200">ICE GRIP</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p1-bar-grip" class="h-full bg-gradient-to-r from-amber-300 to-yellow-400 rounded-full transition-all duration-300" style="width:90%"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-16 text-rose-200">STABILITY</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p1-bar-stab" class="h-full bg-gradient-to-r from-rose-400 to-pink-400 rounded-full transition-all duration-300" style="width:92%"></div></div></div>
+            </div>
+            <button id="btn-p1-emote" class="mt-2.5 w-full winter-btn-dark rounded-xl py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5">
+              <span class="ps-badge ps-square">□</span> TEST POSE / EMOTE
+            </button>
+          </div>
+
+          <div id="p2-stat-panel" class="frost-panel rounded-2xl p-3.5 w-full sm:w-64 interactive hidden-screen">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded-full bg-rose-500/30 border border-rose-300 text-rose-100 text-[10px] font-black">PLAYER 2</span>
+              <span id="p2-role-tag" class="text-[11px] font-bold text-amber-200">TOP SPEED</span>
+            </div>
+            <h3 id="p2-char-name" class="text-xl font-black tracking-wide leading-tight">Joe</h3>
+            <p id="p2-char-desc" class="text-[11px] text-sky-100/80 mb-2.5">Boy • Cobalt & Silver Speed Suit</p>
+            <div class="space-y-1 text-[11px] font-bold">
+              <div class="flex items-center gap-2"><span class="w-16 text-sky-200">SPEED</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p2-bar-speed" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full transition-all duration-300" style="width:97%"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-16 text-emerald-200">JUMP</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p2-bar-jump" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full transition-all duration-300" style="width:85%"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-16 text-amber-200">ICE GRIP</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p2-bar-grip" class="h-full bg-gradient-to-r from-amber-300 to-yellow-400 rounded-full transition-all duration-300" style="width:86%"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-16 text-rose-200">STABILITY</span><div class="flex-1 h-2 bg-slate-900/80 rounded-full overflow-hidden"><div id="p2-bar-stab" class="h-full bg-gradient-to-r from-rose-400 to-pink-400 rounded-full transition-all duration-300" style="width:84%"></div></div></div>
+            </div>
+            <button id="btn-p2-emote" class="mt-2.5 w-full winter-btn-dark rounded-xl py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5">
+              <span class="ps-badge ps-square">□</span> P2 TEST POSE
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 10-STAGE WINTER COURSE SELECT ==================== -->
+  <div id="screen-courseselect" class="ui-layer hidden-screen flex flex-col justify-between p-3 sm:p-5">
+    <div class="flex items-center justify-between interactive">
+      <button id="btn-course-back" class="winter-btn-dark rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2">
+        <span class="ps-badge ps-circle">○</span> BACK
+      </button>
+      <div class="text-center">
+        <h2 class="text-xl sm:text-3xl font-black italic tracking-wide title-glow">❄️ SELECT WINTER STAGE (10 STAGES + ARENA)</h2>
+        <p class="text-[11px] sm:text-xs font-bold text-sky-200 tracking-widest uppercase">EASY → IMPOSSIBLE III → IMPOSSIBLE WINTER ARENA + GRAND CHAMPIONSHIP</p>
+      </div>
+      <div class="w-20"></div>
+    </div>
+
+    <div id="course-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-w-7xl mx-auto w-full my-auto py-3 overflow-y-auto max-h-[70vh] interactive px-1"></div>
+
+    <div class="flex justify-center interactive">
+      <button id="btn-start-race" class="winter-btn winter-btn-gold rounded-2xl px-10 py-3.5 text-xl font-black tracking-wider flex items-center gap-2.5">
+        <span class="ps-badge ps-cross">✕</span> LAUNCH WINTER CHALLENGE!
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. IN-RACE HUD ==================== -->
+  <div id="screen-hud" class="ui-layer hidden-screen">
+    <div id="race-countdown" class="fixed inset-0 flex items-center justify-center pointer-events-none z-20 hidden-screen">
+      <div id="countdown-text" class="text-8xl sm:text-9xl font-black italic title-glow text-amber-200 countdown-pop">3</div>
+    </div>
+
+    <div class="fixed top-3 left-1/2 -translate-x-1/2 frost-panel rounded-full px-4 sm:px-5 py-1.5 flex items-center gap-3 text-xs sm:text-sm font-extrabold">
+      <span id="hud-course-name" class="text-amber-200 uppercase tracking-wider truncate max-w-[160px] sm:max-w-none">ALPINE PINE MEADOW</span>
+      <span class="text-sky-300/60">|</span>
+      <span id="hud-timer" class="font-tech text-base sm:text-lg text-white">00:00.00</span>
+      <button id="btn-hud-pause" class="interactive ml-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-xs">⏸ PAUSE</button>
+    </div>
+
+    <!-- P1 HUD -->
+    <div id="hud-p1" class="fixed bottom-4 left-4 frost-panel rounded-2xl p-3.5 w-64 sm:w-72">
+      <div class="flex items-center justify-between mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded bg-sky-400 text-slate-950 text-xs font-black">P1</span>
+          <span id="hud-p1-name" class="font-black text-base">T.Koi</span>
+          <span id="hud-p1-stars" class="text-xs font-black text-amber-200 ml-1">❄️ 0</span>
+        </div>
+        <div id="hud-p1-rank" class="text-2xl font-black italic text-amber-200 leading-none">1st/19</div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+        <span id="hud-p1-powerup" class="text-emerald-300">⚡ READY</span>
+        <span id="hud-p1-speed" class="font-tech text-sm text-white">0 km/h</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-sky-200/25 mb-2">
+        <div id="hud-p1-stamina" class="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300 transition-all duration-75" style="width:100%"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] font-bold text-sky-100/90">
+        <span id="hud-p1-surface">SNOW • FALLS: 0</span>
+        <span id="hud-p1-prog-txt">0%</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5">
+        <div id="hud-p1-prog" class="h-full bg-emerald-400" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- P2 HUD -->
+    <div id="hud-p2" class="fixed bottom-4 right-4 frost-panel rounded-2xl p-3.5 w-64 sm:w-72 hidden-screen">
+      <div class="flex items-center justify-between mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded bg-rose-500 text-white text-xs font-black">P2</span>
+          <span id="hud-p2-name" class="font-black text-base">Joe</span>
+          <span id="hud-p2-stars" class="text-xs font-black text-amber-200 ml-1">❄️ 0</span>
+        </div>
+        <div id="hud-p2-rank" class="text-2xl font-black italic text-amber-200 leading-none">2nd/19</div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+        <span id="hud-p2-powerup" class="text-rose-200">⚡ READY</span>
+        <span id="hud-p2-speed" class="font-tech text-sm text-white">0 km/h</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-rose-200/25 mb-2">
+        <div id="hud-p2-stamina" class="h-full bg-gradient-to-r from-rose-500 via-pink-400 to-amber-300 transition-all duration-75" style="width:100%"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] font-bold text-sky-100/90">
+        <span id="hud-p2-surface">SNOW • FALLS: 0</span>
+        <span id="hud-p2-prog-txt">0%</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5">
+        <div id="hud-p2-prog" class="h-full bg-rose-400" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- On-Screen Touch Controls -->
+    <div id="touch-controls" class="fixed inset-x-0 bottom-36 sm:bottom-28 px-5 flex items-end justify-between pointer-events-none hidden-screen">
+      <div class="grid grid-cols-3 gap-1.5 w-36 h-36 interactive">
+        <div></div>
+        <button id="tc-up" class="frost-panel rounded-xl font-black text-xl active:bg-sky-400/50">▲</button>
+        <div></div>
+        <button id="tc-left" class="frost-panel rounded-xl font-black text-xl active:bg-sky-400/50">◀</button>
+        <button id="tc-down" class="frost-panel rounded-xl font-black text-xl active:bg-sky-400/50">▼</button>
+        <button id="tc-right" class="frost-panel rounded-xl font-black text-xl active:bg-sky-400/50">▶</button>
+      </div>
+      <div class="flex items-end gap-2.5 interactive">
+        <button id="tc-dive" class="w-16 h-16 rounded-full frost-panel border-2 border-rose-300 font-black text-xs text-rose-100 active:scale-95">DIVE</button>
+        <button id="tc-sprint" class="w-16 h-16 rounded-full frost-panel border-2 border-amber-300 font-black text-xs text-amber-100 active:scale-95">TURBO</button>
+        <button id="tc-jump" class="w-20 h-20 rounded-full winter-btn winter-btn-gold font-black text-sm active:scale-95">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. PAUSE MENU ==================== -->
+  <div id="screen-pause" class="ui-layer hidden-screen flex items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+    <div class="frost-panel rounded-3xl p-7 w-full max-w-md text-center interactive">
+      <h2 class="text-3xl font-black italic title-glow mb-5">❄️ RACE PAUSED</h2>
+      <div class="flex flex-col gap-3">
+        <button id="btn-pause-resume" class="winter-btn winter-btn-gold rounded-xl py-3 font-black text-base">RESUME RACE</button>
+        <button id="btn-pause-restart" class="winter-btn rounded-xl py-3 font-black text-base">RESTART STAGE</button>
+        <button id="btn-pause-controls" class="winter-btn-dark rounded-xl py-3 font-bold text-sm">🎮 CONTROLS GUIDE</button>
+        <button id="btn-pause-chars" class="winter-btn-dark rounded-xl py-3 font-bold text-sm">CHANGE ATHLETES</button>
+        <button id="btn-pause-title" class="winter-btn-dark rounded-xl py-3 font-bold text-sm text-rose-300">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. VICTORY PODIUM OVERLAY ==================== -->
+  <div id="screen-podium" class="ui-layer hidden-screen flex flex-col justify-between p-4 sm:p-6">
+    <div class="text-center mt-1">
+      <div id="podium-subtitle" class="inline-block px-4 py-1 rounded-full bg-amber-300/25 border border-amber-200 text-amber-100 text-xs font-black tracking-widest uppercase mb-1">WINTER EVENT COMPLETE</div>
+      <h2 id="podium-title" class="text-4xl sm:text-5xl font-black italic title-glow">🏆 WINTER VICTORY PODIUM 🏆</h2>
+    </div>
+
+    <div class="flex flex-col md:flex-row items-end justify-between gap-4 interactive">
+      <div class="frost-panel rounded-2xl p-4 w-full md:w-[460px] max-h-[54vh] overflow-y-auto">
+        <h3 id="podium-standings-hdr" class="text-xs font-black tracking-widest text-sky-200 uppercase mb-2">OFFICIAL STANDINGS</h3>
+        <div id="podium-results-list" class="space-y-1.5"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 justify-end">
+        <button id="btn-podium-next" class="winter-btn winter-btn-gold rounded-2xl px-7 py-3.5 text-base font-black flex items-center gap-2">
+          <span class="ps-badge ps-cross">✕</span> <span id="btn-podium-next-txt">RACE AGAIN</span>
+        </button>
+        <button id="btn-podium-courses" class="winter-btn rounded-2xl px-6 py-3.5 text-base font-black">STAGES</button>
+        <button id="btn-podium-menu" class="winter-btn-dark rounded-2xl px-6 py-3.5 text-base font-bold">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. CONTROLS GUIDE MODAL ==================== -->
+  <div id="modal-controls" class="ui-layer hidden-screen flex items-center justify-center bg-slate-950/75 backdrop-blur-md z-50 p-4">
+    <div class="frost-panel rounded-3xl p-6 max-w-3xl w-full interactive max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-black italic text-amber-200">🎮 CONTROLS & PS5 DUALSENSE GUIDE</h2>
+        <button id="btn-close-controls" class="winter-btn-dark rounded-xl px-3.5 py-1.5 text-sm font-bold">CLOSE ✕</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="bg-slate-900/70 rounded-2xl p-4 border border-sky-300/30">
+          <h3 class="font-black text-sky-300 mb-2.5 text-base">PS5 DUALSENSE CONTROLLER (P1 & P2)</h3>
+          <ul class="space-y-2 text-slate-200">
+            <li class="flex justify-between"><span>Move & Ice-Drift Steer</span><span class="font-bold text-white">Left Stick / D-Pad</span></li>
+            <li class="flex justify-between"><span>Jump / Ski-Vault</span><span class="font-bold text-blue-300">✕ Cross</span></li>
+            <li class="flex justify-between"><span>Athletic Dive / Slide</span><span class="font-bold text-rose-300">○ Circle</span></li>
+            <li class="flex justify-between"><span>Turbo Sprint (Stamina)</span><span class="font-bold text-amber-300">R2 / R1 / □ Square</span></li>
+            <li class="flex justify-between"><span>Camera Orbit</span><span class="font-bold text-white">Right Stick</span></li>
+            <li class="flex justify-between"><span>Camera Reset / Quick Respawn</span><span class="font-bold text-emerald-300">△ Triangle / L1</span></li>
+            <li class="flex justify-between"><span>Pause Menu</span><span class="font-bold text-white">Options Button</span></li>
+          </ul>
+          <p class="mt-3 text-xs text-sky-200/80">Includes DualSense Haptic Rumble on snow boosts, ice jumps, avalanche hits & finish fireworks!</p>
+        </div>
+        <div class="bg-slate-900/70 rounded-2xl p-4 border border-rose-300/30">
+          <h3 class="font-black text-rose-300 mb-2.5 text-base">KEYBOARD & TOUCH CONTROLS</h3>
+          <div class="mb-3">
+            <div class="text-xs font-black text-sky-300 uppercase mb-1">Player 1</div>
+            <ul class="space-y-1 text-slate-200 text-xs">
+              <li class="flex justify-between"><span>Move</span><span class="font-bold text-white">W A S D</span></li>
+              <li class="flex justify-between"><span>Jump / Vault</span><span class="font-bold text-white">SPACE</span></li>
+              <li class="flex justify-between"><span>Turbo Sprint</span><span class="font-bold text-white">LEFT SHIFT</span></li>
+              <li class="flex justify-between"><span>Athletic Dive</span><span class="font-bold text-white">E or F</span></li>
+              <li class="flex justify-between"><span>Quick Checkpoint Respawn</span><span class="font-bold text-white">R</span></li>
+              <li class="flex justify-between"><span>Pause</span><span class="font-bold text-white">ESC or P</span></li>
+            </ul>
+          </div>
+          <div class="mb-3">
+            <div class="text-xs font-black text-rose-300 uppercase mb-1">Player 2 (2P Split-Screen)</div>
+            <ul class="space-y-1 text-slate-200 text-xs">
+              <li class="flex justify-between"><span>Move</span><span class="font-bold text-white">ARROW KEYS</span></li>
+              <li class="flex justify-between"><span>Jump / Vault</span><span class="font-bold text-white">ENTER or NUMPAD 0</span></li>
+              <li class="flex justify-between"><span>Turbo Sprint</span><span class="font-bold text-white">RIGHT SHIFT</span></li>
+              <li class="flex justify-between"><span>Athletic Dive</span><span class="font-bold text-white">/ (Slash)</span></li>
+            </ul>
+          </div>
+          <div class="text-xs text-emerald-300 font-bold">❄️ Surfaces: Packed Snow (grip), Glacier Ice (fast drift!), Thin Ice (cracks!), Deep Powder (jump/turbo!).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. ALL 19 REALISTIC WINTER SCHOOL ATHLETES
+    // =========================================================================
+    const CHARACTERS = [
+      { id: 'tkoi', name: 'T.Koi', tag: 'Adult Man', role: 'BALANCED COACH', desc: 'Crimson & gold winter parka, visor goggles', scale: 1.15, shoulderW: 1.20, skin: 0xe6b89c, hair: 0x161922, hairStyle: 'goggles', accColor: 0xfacc15, primary: 0xb91c1c, secondary: 0xfacc15, pants: 0x0f172a, boot: 0x1e293b, scarf: 0xfef08a, stats: { speed: 90, jump: 88, grip: 90, stability: 92 }, maxSpeed: 22.4, accel: 38, jumpForce: 15.8, iceGrip: 0.90, stability: 0.72 },
+      { id: 'joe', name: 'Joe', tag: 'Boy', role: 'TOP SPEED', desc: 'Cobalt blue & silver speed suit, knit beanie', scale: 0.92, shoulderW: 0.96, skin: 0xf0c4a0, hair: 0x3b2314, hairStyle: 'beanie', accColor: 0x38bdf8, primary: 0x1d4ed8, secondary: 0xe2e8f0, pants: 0x1e293b, boot: 0x0284c7, scarf: 0xe2e8f0, stats: { speed: 98, jump: 85, grip: 86, stability: 84 }, maxSpeed: 23.6, accel: 42, jumpForce: 15.5, iceGrip: 0.85, stability: 0.90 },
+      { id: 'yuika', name: 'Yuika', tag: 'Girl', role: 'HIGH JUMP ACROBAT', desc: 'Magenta & white winter jacket, twin-tails & earmuffs', scale: 0.94, shoulderW: 0.90, skin: 0xf7d2be, hair: 0x3b1f3a, hairStyle: 'earmuffs', accColor: 0xf472b6, primary: 0xdb2777, secondary: 0xffffff, pants: 0x4c1d95, boot: 0xf472b6, scarf: 0xffffff, stats: { speed: 88, jump: 98, grip: 87, stability: 85 }, maxSpeed: 21.9, accel: 39, jumpForce: 17.5, iceGrip: 0.87, stability: 0.89 },
+      { id: 'anne', name: 'Anne', tag: 'Girl', role: 'ICE AGILITY ACE', desc: 'Emerald & white jacket, sporty winter visor', scale: 0.95, shoulderW: 0.92, skin: 0xeec2a4, hair: 0x5c3317, hairStyle: 'visor', accColor: 0xfde047, primary: 0x059669, secondary: 0xffffff, pants: 0x064e3b, boot: 0x34d399, scarf: 0xfef08a, stats: { speed: 92, jump: 89, grip: 98, stability: 88 }, maxSpeed: 22.6, accel: 46, jumpForce: 16.0, iceGrip: 0.98, stability: 0.84 },
+      { id: 'sowa', name: 'Sowa', tag: 'Boy', role: 'TURBO BOOST ACE', desc: 'Electric cyan & navy parka, winter headband', scale: 0.93, shoulderW: 0.97, skin: 0xf2c8a8, hair: 0x1e293b, hairStyle: 'headband', accColor: 0x22d3ee, primary: 0x06b6d4, secondary: 0x1e3a8a, pants: 0x0f172a, boot: 0x06b6d4, scarf: 0x67e8f9, stats: { speed: 94, jump: 86, grip: 90, stability: 86 }, maxSpeed: 22.9, accel: 40, jumpForce: 15.7, iceGrip: 0.89, stability: 0.86 },
+      { id: 'honoka', name: 'Honoka', tag: 'Girl', role: 'AIR CONTROL', desc: 'Coral-orange & cream jacket, high ponytail & star clip', scale: 0.93, shoulderW: 0.90, skin: 0xf9d5c2, hair: 0x6b3e26, hairStyle: 'ponytail', accColor: 0xfde047, primary: 0xf97316, secondary: 0xfef3c7, pants: 0x7c2d12, boot: 0xfb923c, scarf: 0xfef3c7, stats: { speed: 89, jump: 97, grip: 88, stability: 87 }, maxSpeed: 22.1, accel: 42, jumpForce: 17.3, iceGrip: 0.88, stability: 0.86 },
+      { id: 'sakito', name: 'Sakito', tag: 'Boy', role: 'AVALANCHE TANK', desc: 'Neon-lime & charcoal insulated parka, ski goggles', scale: 0.97, shoulderW: 1.04, skin: 0xe8bc9c, hair: 0x18181b, hairStyle: 'goggles', accColor: 0x84cc16, primary: 0x65a30d, secondary: 0x27272a, pants: 0x18181b, boot: 0x84cc16, scarf: 0xd9f99d, stats: { speed: 90, jump: 87, grip: 92, stability: 99 }, maxSpeed: 22.3, accel: 39, jumpForce: 15.9, iceGrip: 0.93, stability: 0.44 },
+      { id: 'sora', name: 'Sora', tag: 'Boy', role: 'SKY VAULTER', desc: 'Sky-blue & white alpine vest, spiky hair', scale: 0.93, shoulderW: 0.96, skin: 0xf3cab0, hair: 0x172554, hairStyle: 'spiky', accColor: 0xe0f2fe, primary: 0x38bdf8, secondary: 0xffffff, pants: 0x0369a1, boot: 0x7dd3fc, scarf: 0xffffff, stats: { speed: 90, jump: 96, grip: 88, stability: 86 }, maxSpeed: 22.3, accel: 40, jumpForce: 17.2, iceGrip: 0.88, stability: 0.86 },
+      { id: 'sara', name: 'Sara', tag: 'Girl', role: 'PRISM ICE DASHER', desc: 'Violet & pink iridescent winter coat, pom beanie', scale: 0.94, shoulderW: 0.91, skin: 0xf8d4c0, hair: 0x4c1d95, hairStyle: 'beanie', accColor: 0xe879f9, primary: 0x9333ea, secondary: 0xfbcfe8, pants: 0x3b0764, boot: 0xd8b4fe, scarf: 0xf5d0fe, stats: { speed: 95, jump: 89, grip: 94, stability: 85 }, maxSpeed: 23.0, accel: 43, jumpForce: 16.0, iceGrip: 0.94, stability: 0.88 },
+      { id: 'yuto', name: 'Yuto', tag: 'Boy', role: 'BLAZE SPRINTER', desc: 'Fiery red & black racing jacket, athletic headband', scale: 0.94, shoulderW: 0.99, skin: 0xebbfa0, hair: 0x1c1917, hairStyle: 'headband', accColor: 0xef4444, primary: 0xdc2626, secondary: 0x18181b, pants: 0x18181b, boot: 0xf87171, scarf: 0xfca5a5, stats: { speed: 96, jump: 86, grip: 88, stability: 87 }, maxSpeed: 23.2, accel: 41, jumpForce: 15.7, iceGrip: 0.88, stability: 0.85 },
+      { id: 'ao', name: 'Ao', tag: 'Boy', role: 'GLACIAL SURGE', desc: 'Deep ocean teal & frost white parka, swept hair', scale: 0.95, shoulderW: 0.98, skin: 0xefc6a8, hair: 0x0f172a, hairStyle: 'spiky', accColor: 0x2dd4bf, primary: 0x0d9488, secondary: 0xf0fdfa, pants: 0x134e4a, boot: 0x14b8a6, scarf: 0x99f6e4, stats: { speed: 93, jump: 88, grip: 95, stability: 89 }, maxSpeed: 22.7, accel: 40, jumpForce: 15.9, iceGrip: 0.95, stability: 0.80 },
+      { id: 'haruaki', name: 'Haruaki', tag: 'Boy', role: 'ALL-ROUNDER ACE', desc: 'Royal gold & navy varsity winter jacket', scale: 0.95, shoulderW: 0.99, skin: 0xedc1a2, hair: 0x6b3e26, hairStyle: 'beanie', accColor: 0xeab308, primary: 0xca8a04, secondary: 0x1e3a8a, pants: 0x172554, boot: 0xfacc15, scarf: 0xfef08a, stats: { speed: 91, jump: 91, grip: 91, stability: 91 }, maxSpeed: 22.4, accel: 40, jumpForce: 16.2, iceGrip: 0.91, stability: 0.76 },
+      { id: 'kyoma', name: 'Kyoma', tag: 'Boy', role: 'SHADOW FROST', desc: 'Obsidian & ice-blue stealth ski jacket, scarf', scale: 0.96, shoulderW: 1.00, skin: 0xe9bfa4, hair: 0x0f172a, hairStyle: 'goggles', accColor: 0x38bdf8, primary: 0x1e293b, secondary: 0x38bdf8, pants: 0x09090b, boot: 0x0ea5e9, scarf: 0x38bdf8, stats: { speed: 95, jump: 87, grip: 93, stability: 88 }, maxSpeed: 23.1, accel: 42, jumpForce: 15.8, iceGrip: 0.93, stability: 0.82 },
+      { id: 'fumio', name: 'Fumio', tag: 'Boy', role: 'TACTICAL RUNNER', desc: 'Forest green & tan alpine jacket, ski goggles', scale: 0.93, shoulderW: 0.96, skin: 0xf0c7ab, hair: 0x1f2937, hairStyle: 'goggles', accColor: 0xd97706, primary: 0x15803d, secondary: 0xfde68a, pants: 0x14532d, boot: 0x78350f, scarf: 0xfef3c7, stats: { speed: 90, jump: 89, grip: 96, stability: 93 }, maxSpeed: 22.2, accel: 41, jumpForce: 16.0, iceGrip: 0.96, stability: 0.70 },
+      { id: 'hanami', name: 'Hanami', tag: 'Girl', role: 'WINTER BLOSSOM', desc: 'Sakura pink & snow-white fur-trimmed parka', scale: 0.93, shoulderW: 0.90, skin: 0xfad8c6, hair: 0x2d1b2e, hairStyle: 'earmuffs', accColor: 0xf9a8d4, primary: 0xf472b6, secondary: 0xffffff, pants: 0x831843, boot: 0xfbcfe8, scarf: 0xffffff, stats: { speed: 91, jump: 95, grip: 90, stability: 87 }, maxSpeed: 22.4, accel: 43, jumpForce: 16.9, iceGrip: 0.90, stability: 0.85 },
+      { id: 'himari', name: 'Himari', tag: 'Girl', role: 'SUNBEAM SPRINTER', desc: 'Sunflower yellow & cream puffer jacket, ponytail', scale: 0.92, shoulderW: 0.90, skin: 0xf7d0b8, hair: 0x78350f, hairStyle: 'ponytail', accColor: 0xfacc15, primary: 0xeab308, secondary: 0xfef9c3, pants: 0x9a3412, boot: 0xfde047, scarf: 0xfef9c3, stats: { speed: 96, jump: 90, grip: 90, stability: 86 }, maxSpeed: 23.1, accel: 44, jumpForce: 16.1, iceGrip: 0.90, stability: 0.86 },
+      { id: 'aisei', name: 'Aisei', tag: 'Boy', role: 'STARLIGHT STRIDER', desc: 'Midnight indigo & silver star-trimmed jacket', scale: 0.95, shoulderW: 0.98, skin: 0xeec4a8, hair: 0x1e1b4b, hairStyle: 'headband', accColor: 0xe2e8f0, primary: 0x4338ca, secondary: 0xe2e8f0, pants: 0x1e1b4b, boot: 0x818cf8, scarf: 0xe2e8f0, stats: { speed: 93, jump: 93, grip: 92, stability: 87 }, maxSpeed: 22.7, accel: 41, jumpForce: 16.6, iceGrip: 0.92, stability: 0.84 },
+      { id: 'yayoi', name: 'Yayoi', tag: 'Boy', role: 'BREEZE VAULTER', desc: 'Mint & turquoise alpine jacket, winter cap', scale: 0.93, shoulderW: 0.95, skin: 0xf2c9ae, hair: 0x115e59, hairStyle: 'beanie', accColor: 0x2dd4bf, primary: 0x10b981, secondary: 0x99f6e4, pants: 0x134e4a, boot: 0x34d399, scarf: 0x5eead4, stats: { speed: 91, jump: 96, grip: 89, stability: 88 }, maxSpeed: 22.4, accel: 42, jumpForce: 17.1, iceGrip: 0.89, stability: 0.82 },
+      { id: 'fuki', name: 'Fuki', tag: 'Girl', role: 'WINTER VALKYRIE', desc: 'Crimson & midnight sleek athletic winter coat', scale: 0.94, shoulderW: 0.92, skin: 0xf6cfba, hair: 0x171717, hairStyle: 'ponytail', accColor: 0xe11d48, primary: 0xbe123c, secondary: 0x0f172a, pants: 0x0f172a, boot: 0xf43f5e, scarf: 0xfda4af, stats: { speed: 95, jump: 92, grip: 93, stability: 91 }, maxSpeed: 23.0, accel: 43, jumpForce: 16.5, iceGrip: 0.93, stability: 0.74 }
+    ];
+
+    // =========================================================================
+    // 2. HUGE 10-STAGE WINTER LINEUP + GRAND WINTER CHAMPIONSHIP
+    // =========================================================================
+    const COURSES = [
+      { id: 'meadow', name: 'ALPINE PINE MEADOW', diffLabel: 'EASY ★☆☆☆☆', diffColor: 'bg-emerald-400 text-slate-950', length: 300, tempo: 180, badge: '🌲', accent: 'from-emerald-400 to-sky-400', desc: 'Crisp morning sun, wide packed snow track, timber bridges, snow-laden pine forest & cozy ski chalets.' },
+      { id: 'fjord', name: 'FROZEN EMERALD FJORD', diffLabel: 'NORMAL ★★☆☆☆', diffColor: 'bg-cyan-400 text-slate-950', length: 340, tempo: 168, badge: '🧊', accent: 'from-cyan-400 to-blue-500', desc: 'Translucent glacier ice stretches, wooden pier jumps, sliding curling stones & golden turbo rings.' },
+      { id: 'canyon', name: 'FROSTBITE CANYON RUN', diffLabel: 'MEDIUM ★★★☆☆', diffColor: 'bg-sky-400 text-slate-950', length: 370, tempo: 158, badge: '🏔️', accent: 'from-sky-400 to-indigo-500', desc: 'Snow canyon cliffs, giant rolling avalanche snowballs, frozen waterfall jump pads & crosswind pockets.' },
+      { id: 'aurora', name: 'AURORA GLACIER SUMMIT', diffLabel: 'HARD ★★★★☆', diffColor: 'bg-indigo-400 text-white', length: 390, tempo: 148, badge: '🌌', accent: 'from-emerald-400 via-teal-500 to-indigo-600', desc: 'Northern Lights sky, cracking thin-ice tiles, swinging frost-pendulum hammers & ski-jump mega-ramps!' },
+      { id: 'spire', name: 'BLIZZARD MOUNTAIN SPIRE', diffLabel: 'VERY HARD ★★★★★', diffColor: 'bg-blue-500 text-white', length: 410, tempo: 138, badge: '🌨️', accent: 'from-blue-500 to-violet-600', desc: 'Heavy snowstorm, strong blizzard wind-gust zones, frost conveyor belts & triple icicle sweepers.' },
+      { id: 'fortress', name: 'SHATTERED ICE FORTRESS', diffLabel: 'EXTREME ☠️', diffColor: 'bg-purple-600 text-white', length: 430, tempo: 130, badge: '🏰', accent: 'from-purple-500 to-fuchsia-600', desc: 'Frozen stone citadel over an abyss! Collapsing thin-ice grids, moving glacier slabs & double pendulums.' },
+      { id: 'cryo', name: 'CRYO-ABYSS GAUNTLET', diffLabel: 'IMPOSSIBLE I ☠️☠️', diffColor: 'bg-rose-600 text-white', length: 450, tempo: 122, badge: '⚡', accent: 'from-cyan-500 via-blue-700 to-rose-600', desc: 'Night blizzard chasm lit by cryo-beacons, razor-thin ice rails, opposing wind tunnels & quad sweepers!' },
+      { id: 'hellscape', name: 'AVALANCHE HELLSCAPE', diffLabel: 'IMPOSSIBLE II ☠️☠️☠️', diffColor: 'bg-red-600 text-white', length: 470, tempo: 116, badge: '❄️', accent: 'from-rose-600 to-orange-600', desc: 'Multi-lane rolling avalanches, shattering ice chasms, extreme crosswind blasts & micro-landing islands!' },
+      { id: 'citadel', name: 'CELESTIAL FROST CITADEL', diffLabel: 'IMPOSSIBLE III ☠️☠️☠️☠️', diffColor: 'bg-fuchsia-700 text-white animate-pulse', length: 490, tempo: 112, badge: '🌠', accent: 'from-fuchsia-600 via-purple-700 to-cyan-500', desc: 'Aurora sky-fortress combining reverse ice conveyors, rapid-cycle thin ice, triple pendulums & wind jumps!' },
+      { id: 'arena', name: 'IMPOSSIBLE WINTER ARENA', diffLabel: 'IMPOSSIBLE ARENA 👑☠️', diffColor: 'bg-amber-400 text-slate-950 animate-pulse', length: 560, tempo: 108, badge: '🏟️', accent: 'from-amber-300 via-orange-500 to-rose-600', desc: 'GRAND WINTER ARENA ATHLETICS CHALLENGE! Colossal 3D stadium, grandstands, flaming cauldron & 5-Zone Mega-Gauntlet!' },
+      { id: 'championship', name: 'GRAND WINTER CHAMPIONSHIP', diffLabel: '10-STAGE CUP 🏆', diffColor: 'bg-yellow-300 text-slate-950', length: 0, tempo: 155, badge: '🏆', accent: 'from-yellow-300 via-amber-400 to-sky-400', desc: 'Compete across all 10 Winter School stages from Alpine Meadow to the Impossible Winter Arena!' }
+    ];
+
+    // =========================================================================
+    // 3. PROCEDURAL WEB AUDIO WINTER SOUNDTRACK & SFX
+    // =========================================================================
+    const AudioEngine = {
+      ctx: null, muted: false, musicTimer: null, step: 0, currentTempo: 165,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('audio-icon').textContent = this.muted ? '🔇' : '🔊';
+        if (this.muted) this.stopMusic();
+        else if (GameState.screen === 'race' || GameState.screen === 'title') this.startMusic(this.currentTempo);
+      },
+      playTone(freq, dur, type = 'sine', vol = 0.11, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + dur + 0.02);
+        } catch(e) {}
+      },
+      sfxJump() { this.init(); this.playTone(290, 0.15, 'triangle', 0.13, 660); },
+      sfxDive() { this.init(); this.playTone(480, 0.18, 'sawtooth', 0.07, 150); },
+      sfxSpring() { this.init(); this.playTone(230, 0.34, 'sine', 0.17, 980); },
+      sfxStar() { this.init(); this.playTone(1046, 0.09, 'sine', 0.11, 1568); },
+      sfxPowerup() { this.init(); this.playTone(659, 0.1, 'triangle', 0.13, 987); setTimeout(() => this.playTone(987, 0.18, 'triangle', 0.14, 1318), 80); },
+      sfxBoost() { this.init(); this.playTone(587, 0.12, 'triangle', 0.13, 880); setTimeout(() => this.playTone(880, 0.18, 'triangle', 0.13, 1174), 70); },
+      sfxCheckpoint() { this.init(); this.playTone(784, 0.12, 'sine', 0.13); setTimeout(() => this.playTone(1046, 0.22, 'sine', 0.15), 90); },
+      sfxCrack() { this.init(); this.playTone(1400, 0.07, 'square', 0.07, 400); },
+      sfxShieldBreak() { this.init(); this.playTone(780, 0.2, 'sawtooth', 0.11, 300); },
+      sfxBonk() { this.init(); this.playTone(155, 0.22, 'square', 0.14, 55); },
+      sfxCountdown(go) { this.init(); if (go) this.playTone(880, 0.35, 'triangle', 0.2, 1318); else this.playTone(440, 0.18, 'triangle', 0.15); },
+      sfxVictory() { this.init(); [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((n, i) => setTimeout(() => this.playTone(n, 0.28, 'triangle', 0.14), i * 95)); },
+      sfxClick() { this.init(); this.playTone(720, 0.05, 'sine', 0.07, 960); },
+      startMusic(tempoMs = 165) {
+        this.currentTempo = tempoMs;
+        this.stopMusic();
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const intense = tempoMs <= 132;
+        const melody = intense
+          ? [659, 784, 880, 0, 987, 880, 784, 659, 587, 784, 880, 987, 1174, 987, 880, 784]
+          : [523, 659, 784, 1046, 880, 784, 659, 523, 587, 659, 784, 880, 1046, 880, 784, 659];
+        const bass = intense
+          ? [164, 164, 196, 196, 220, 220, 196, 196, 146, 146, 174, 174, 196, 196, 220, 220]
+          : [130, 130, 164, 164, 196, 196, 164, 164, 146, 146, 164, 164, 174, 174, 196, 196];
+        this.musicTimer = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const idx = this.step % melody.length;
+          if (melody[idx] > 0) this.playTone(melody[idx], 0.12, intense ? 'sawtooth' : 'triangle', intense ? 0.028 : 0.036);
+          this.playTone(bass[idx], 0.14, 'sine', 0.05);
+          // Crisp winter sleigh-bell shimmer on off-beats
+          if (idx % 2 === 1) this.playTone(3200 + (idx % 3) * 400, 0.035, 'sine', 0.015);
+          if (idx % 4 === 0) this.playTone(95, 0.08, 'sine', 0.07, 40);
+          this.step++;
+        }, tempoMs);
+      },
+      stopMusic() {
+        if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+      }
+    };
+
+    // =========================================================================
+    // 4. PROCEDURAL PBR WINTER TEXTURES & SHARED REALISTIC GEOMETRIES
+    // =========================================================================
+    const Textures = {};
+    const SharedGeo = {};
+
+    function createSharedResources() {
+      // Sculpted realistic human athletic rig geometries (shared across all 19 athletes)
+      SharedGeo.torso = new THREE.CylinderGeometry(0.24, 0.20, 0.58, 12);
+      SharedGeo.collar = new THREE.CylinderGeometry(0.14, 0.18, 0.12, 12);
+      SharedGeo.zipper = new THREE.BoxGeometry(0.04, 0.56, 0.05);
+      SharedGeo.pelvis = new THREE.CylinderGeometry(0.20, 0.21, 0.22, 12);
+      SharedGeo.neck = new THREE.CylinderGeometry(0.075, 0.085, 0.14, 10);
+      SharedGeo.head = new THREE.SphereGeometry(0.21, 16, 14);
+      SharedGeo.nose = new THREE.ConeGeometry(0.028, 0.07, 6);
+      SharedGeo.upperArm = new THREE.CylinderGeometry(0.078, 0.068, 0.30, 10);
+      SharedGeo.foreArm = new THREE.CylinderGeometry(0.065, 0.055, 0.26, 10);
+      SharedGeo.glove = new THREE.SphereGeometry(0.072, 8, 8);
+      SharedGeo.thigh = new THREE.CylinderGeometry(0.10, 0.082, 0.36, 10);
+      SharedGeo.shin = new THREE.CylinderGeometry(0.078, 0.068, 0.34, 10);
+      SharedGeo.boot = new THREE.BoxGeometry(0.16, 0.14, 0.31);
+      SharedGeo.sole = new THREE.BoxGeometry(0.17, 0.045, 0.33);
+      SharedGeo.shadowDisc = new THREE.CircleGeometry(0.55, 16);
+      SharedGeo.shield = new THREE.SphereGeometry(1.12, 14, 14);
+      SharedGeo.hairDome = new THREE.SphereGeometry(0.225, 14, 12, 0, Math.PI*2, 0, Math.PI*0.62);
+      SharedGeo.particle = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+
+      // 1. Packed Snow (diffuse + bump)
+      {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        g.fillStyle = '#e8f4fc'; g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 3200; i++) {
+          g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.55)' : 'rgba(148,184,218,0.22)';
+          g.fillRect(Math.random()*512, Math.random()*512, 4, 4);
+        }
+        // Subtle athletic lane lines on snow track
+        g.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        [24, 140, 256, 372, 488].forEach(x => g.fillRect(x - 3, 0, 6, 512));
+        Textures.snowTrack = new THREE.CanvasTexture(c);
+        Textures.snowTrack.wrapS = THREE.RepeatWrapping; Textures.snowTrack.wrapT = THREE.RepeatWrapping;
+      }
+
+      // 2. Glistening Cracked Glacier Ice
+      {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        const grd = g.createLinearGradient(0, 0, 512, 512);
+        grd.addColorStop(0, '#7dd3fc'); grd.addColorStop(0.5, '#38bdf8'); grd.addColorStop(1, '#bae6fd');
+        g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
+        g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 2;
+        for (let i = 0; i < 28; i++) {
+          g.beginPath();
+          let x = Math.random()*512, y = Math.random()*512;
+          g.moveTo(x, y);
+          for (let s = 0; s < 4; s++) { x += (Math.random()-0.5)*90; y += (Math.random()-0.5)*90; g.lineTo(x, y); }
+          g.stroke();
+        }
+        Textures.glacierIce = new THREE.CanvasTexture(c);
+        Textures.glacierIce.wrapS = THREE.RepeatWrapping; Textures.glacierIce.wrapT = THREE.RepeatWrapping;
+      }
+
+      // 3. Frost-Rimmed Olympic Winter Stadium Track
+      {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0369a1'; g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 1800; i++) {
+          g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(12,74,110,0.22)';
+          g.fillRect(Math.random()*512, Math.random()*512, 3, 3);
+        }
+        g.fillStyle = '#f8fafc';
+        [24, 140, 256, 372, 488].forEach(x => g.fillRect(x - 4, 0, 8, 512));
+        Textures.stadiumTrack = new THREE.CanvasTexture(c);
+        Textures.stadiumTrack.wrapS = THREE.RepeatWrapping; Textures.stadiumTrack.wrapT = THREE.RepeatWrapping;
+      }
+
+      // 4. Weathered Alpine Timber Planks
+      {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#784824'; g.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 32) {
+          g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y, 256, 3);
+          g.fillStyle = 'rgba(224,242,254,0.18)'; g.fillRect(0, y + 3, 256, 5);
+        }
+        Textures.timber = new THREE.CanvasTexture(c);
+        Textures.timber.wrapS = THREE.RepeatWrapping; Textures.timber.wrapT = THREE.RepeatWrapping;
+      }
+
+      // 5. Frost Conveyor Chevron
+      {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0c2340'; g.fillRect(0, 0, 256, 256);
+        g.strokeStyle = '#38bdf8'; g.lineWidth = 22; g.lineCap = 'round';
+        for (let y = 60; y <= 220; y += 80) {
+          g.beginPath(); g.moveTo(40, y); g.lineTo(128, y - 48); g.lineTo(216, y); g.stroke();
+        }
+        Textures.conveyor = new THREE.CanvasTexture(c);
+        Textures.conveyor.wrapS = THREE.RepeatWrapping; Textures.conveyor.wrapT = THREE.RepeatWrapping;
+      }
+
+      // 6. Checkered Finish & Hurdle
+      {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+        const g = c.getContext('2d');
+        for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) {
+          g.fillStyle = (x + y) % 2 === 0 ? '#ffffff' : '#0f172a';
+          g.fillRect(x * 32, y * 32, 32, 32);
+        }
+        Textures.checker = new THREE.CanvasTexture(c);
+      }
+      {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 64);
+        g.fillStyle = '#e11d48';
+        for (let x = -64; x < 300; x += 48) {
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 24, 0); g.lineTo(x + 48, 64); g.lineTo(x + 24, 64); g.closePath(); g.fill();
+        }
+        Textures.hurdle = new THREE.CanvasTexture(c);
+      }
+
+      // 7. Festive Winter School Championship Banner
+      {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0c2d57'; g.fillRect(0, 0, 512, 96);
+        g.strokeStyle = '#fde047'; g.lineWidth = 6; g.strokeRect(4, 4, 504, 88);
+        g.fillStyle = '#ffffff'; g.font = '900 32px Outfit, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('❄️ WINTER SCHOOL CHAMPIONSHIP ❄️', 256, 48);
+        Textures.banner = new THREE.CanvasTexture(c);
+      }
+    }
+
+    function createFaceTexture(skinHex) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#' + skinHex.toString(16).padStart(6, '0');
+      g.fillRect(0, 0, 256, 256);
+      // Rosy winter cheeks
+      g.fillStyle = 'rgba(244, 114, 182, 0.22)';
+      g.beginPath(); g.arc(82, 148, 20, 0, Math.PI*2); g.arc(174, 148, 20, 0, Math.PI*2); g.fill();
+      // Eyes with sclera, iris & specular highlight
+      [94, 162].forEach(ex => {
+        g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ex, 122, 14, 10, 0, 0, Math.PI*2); g.fill();
+        g.fillStyle = '#1e293b'; g.beginPath(); g.arc(ex, 122, 7.5, 0, Math.PI*2); g.fill();
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 3, 119, 2.5, 0, Math.PI*2); g.fill();
+        // Eyebrows
+        g.strokeStyle = '#1e293b'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(ex - 14, 104); g.quadraticCurveTo(ex, 99, ex + 14, 104); g.stroke();
+      });
+      // Determined athletic smile
+      g.strokeStyle = '#9f4a4a'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(128, 152, 16, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createNameplateSprite(name, accentColor) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 68;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(8, 24, 48, 0.86)';
+      g.beginPath(); g.roundRect(14, 8, 228, 52, 26); g.fill();
+      g.strokeStyle = accentColor; g.lineWidth = 5; g.stroke();
+      g.fillStyle = '#ffffff'; g.font = '900 28px Outfit, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(name, 128, 35);
+      const tex = new THREE.CanvasTexture(c);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sprite.scale.set(2.15, 0.58, 1);
+      return sprite;
+    }
+
+    // =========================================================================
+    // 5. REALISTIC ARTICULATED 3D WINTER ATHLETE BUILDER (ALL 19 CHARACTERS)
+    // =========================================================================
+    function buildCharacterMesh(charDef, withNameplate = true) {
+      const root = new THREE.Group();
+      const s = charDef.scale, sw = charDef.shoulderW;
+
+      const matSkin = new THREE.MeshStandardMaterial({ color: charDef.skin, roughness: 0.5 });
+      const matFace = new THREE.MeshStandardMaterial({ map: createFaceTexture(charDef.skin), roughness: 0.48 });
+      const matPrimary = new THREE.MeshStandardMaterial({ color: charDef.primary, roughness: 0.42 });
+      const matSecondary = new THREE.MeshStandardMaterial({ color: charDef.secondary, roughness: 0.38 });
+      const matPants = new THREE.MeshStandardMaterial({ color: charDef.pants, roughness: 0.55 });
+      const matBoot = new THREE.MeshStandardMaterial({ color: charDef.boot, roughness: 0.4 });
+      const matHair = new THREE.MeshStandardMaterial({ color: charDef.hair, roughness: 0.55 });
+      const matAcc = new THREE.MeshStandardMaterial({ color: charDef.accColor, roughness: 0.3 });
+      const matScarf = new THREE.MeshStandardMaterial({ color: charDef.scarf, roughness: 0.7 });
+      const matWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+
+      // Crisp contact shadow
+      const shadowDisc = new THREE.Mesh(
+        SharedGeo.shadowDisc,
+        new THREE.MeshBasicMaterial({ color: 0x071426, transparent: true, opacity: 0.34, depthWrite: false })
+      );
+      shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.04;
+      root.add(shadowDisc);
+
+      const rig = new THREE.Group();
+      rig.scale.set(s, s, s);
+      root.add(rig);
+
+      const pelvis = new THREE.Group(); pelvis.position.y = 0.90; rig.add(pelvis);
+      const pelvisMesh = new THREE.Mesh(SharedGeo.pelvis, matPants); pelvisMesh.scale.x = sw; pelvis.add(pelvisMesh);
+
+      const torso = new THREE.Group(); torso.position.y = 0.10; pelvis.add(torso);
+      const jacket = new THREE.Mesh(SharedGeo.torso, matPrimary); jacket.scale.set(sw, 1, 0.78); jacket.position.y = 0.29; torso.add(jacket);
+      const collar = new THREE.Mesh(SharedGeo.collar, matSecondary); collar.position.y = 0.60; torso.add(collar);
+      const zipper = new THREE.Mesh(SharedGeo.zipper, matSecondary); zipper.position.set(0, 0.29, 0.17); torso.add(zipper);
+
+      // Flowing Winter Scarf + animated tail
+      const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.055, 8, 16), matScarf);
+      scarfRing.rotation.x = Math.PI / 2; scarfRing.position.y = 0.61; torso.add(scarfRing);
+      const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.04), matScarf);
+      scarfTail.position.set(0.10, 0.44, -0.20); scarfTail.rotation.x = 0.35; torso.add(scarfTail);
+
+      // Neck & Sculpted Head with Face Texture
+      const head = new THREE.Group(); head.position.y = 0.66; torso.add(head);
+      const neck = new THREE.Mesh(SharedGeo.neck, matSkin); neck.position.y = 0.05; head.add(neck);
+      const headMesh = new THREE.Mesh(SharedGeo.head, matFace);
+      headMesh.position.y = 0.23; headMesh.rotation.y = -Math.PI / 2; head.add(headMesh);
+      const nose = new THREE.Mesh(SharedGeo.nose, matSkin);
+      nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.22, 0.21); head.add(nose);
+
+      const hairCap = new THREE.Mesh(SharedGeo.hairDome, matHair); hairCap.position.y = 0.25; head.add(hairCap);
+
+      // Individual Winter Headgear & Hairstyles
+      let ponytail = null;
+      const hs = charDef.hairStyle;
+      if (hs === 'beanie') {
+        const beanie = new THREE.Mesh(SharedGeo.hairDome, matAcc);
+        beanie.scale.setScalar(1.08); beanie.position.y = 0.28; head.add(beanie);
+        const pom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), matWhite);
+        pom.position.set(0, 0.50, -0.02); head.add(pom);
+      } else if (hs === 'goggles') {
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.025, 6, 16), matAcc);
+        strap.rotation.x = Math.PI / 2; strap.position.y = 0.34; head.add(strap);
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.10, 0.08), new THREE.MeshStandardMaterial({ color: charDef.accColor, metalness: 0.7, roughness: 0.15 }));
+        lens.position.set(0, 0.35, 0.19); head.add(lens);
+      } else if (hs === 'earmuffs') {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.022, 6, 16, Math.PI), matAcc);
+        band.position.y = 0.26; head.add(band);
+        [-1, 1].forEach(side => {
+          const muff = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), matWhite);
+          muff.position.set(side * 0.23, 0.23, 0); head.add(muff);
+        });
+      } else if (hs === 'ponytail') {
+        ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 8), matHair);
+        ponytail.position.set(0, 0.30, -0.26); ponytail.rotation.x = -0.85; head.add(ponytail);
+        const clip = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), matAcc);
+        clip.position.set(0.15, 0.35, 0.10); head.add(clip);
+      } else if (hs === 'visor') {
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.20), matAcc);
+        visor.position.set(0, 0.31, 0.18); head.add(visor);
+      } else if (hs === 'headband') {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.218, 0.03, 8, 18), matAcc);
+        band.rotation.x = Math.PI / 2; band.position.y = 0.31; head.add(band);
+      } else if (hs === 'spiky') {
+        for (let i = -1; i <= 1; i++) {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), matHair);
+          sp.position.set(i * 0.11, 0.45, 0.02); sp.rotation.z = -i * 0.28; head.add(sp);
+        }
+      }
+
+      // Articulated Arms (Upper + Forearm + Insulated Gloves)
+      function makeArm(side) {
+        const arm = new THREE.Group(); arm.position.set(side * 0.31 * sw, 0.54, 0);
+        const uArm = new THREE.Mesh(SharedGeo.upperArm, matPrimary); uArm.position.y = -0.15; arm.add(uArm);
+        const fArm = new THREE.Mesh(SharedGeo.foreArm, matSecondary); fArm.position.y = -0.40; arm.add(fArm);
+        const glove = new THREE.Mesh(SharedGeo.glove, matPants); glove.position.y = -0.55; arm.add(glove);
+        return arm;
+      }
+      const leftArm = makeArm(-1), rightArm = makeArm(1);
+      torso.add(leftArm, rightArm);
+
+      // Articulated Legs (Thigh + Shin + Winter Athletic Boots)
+      function makeLeg(side) {
+        const leg = new THREE.Group(); leg.position.set(side * 0.13 * sw, -0.06, 0);
+        const thigh = new THREE.Mesh(SharedGeo.thigh, matPants); thigh.position.y = -0.18; leg.add(thigh);
+        const shin = new THREE.Mesh(SharedGeo.shin, matPants); shin.position.y = -0.50; leg.add(shin);
+        const boot = new THREE.Mesh(SharedGeo.boot, matBoot); boot.position.set(0, -0.72, 0.06); leg.add(boot);
+        const sole = new THREE.Mesh(SharedGeo.sole, matWhite); sole.position.set(0, -0.79, 0.06); leg.add(sole);
+        return leg;
+      }
+      const leftLeg = makeLeg(-1), rightLeg = makeLeg(1);
+      pelvis.add(leftLeg, rightLeg);
+
+      // Ice-Aegis Shield Sphere
+      const shieldMesh = new THREE.Mesh(
+        SharedGeo.shield,
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.5, transparent: true, opacity: 0.30 })
+      );
+      shieldMesh.position.y = 1.05; shieldMesh.visible = false;
+      rig.add(shieldMesh);
+
+      if (withNameplate) {
+        const hexStr = '#' + charDef.primary.toString(16).padStart(6, '0');
+        const nameplate = createNameplateSprite(charDef.name, hexStr);
+        nameplate.position.y = 2.25 * s;
+        root.add(nameplate);
+      }
+
+      root.userData.parts = { pelvis, torso, head, leftArm, rightArm, leftLeg, rightLeg, ponytail, scarfTail, shieldMesh };
+      return root;
+    }
+
+    function animateCharacter(mesh, state, t, speedRatio = 0) {
+      const p = mesh.userData.parts;
+      if (!p) return;
+      p.torso.rotation.set(0, 0, 0);
+      p.pelvis.rotation.set(0, 0, 0);
+
+      if (state === 'run' || state === 'skate') {
+        const freq = (state === 'skate' ? 6.5 : 10.5) + speedRatio * 7.5;
+        const swing = Math.sin(t * freq) * (0.45 + speedRatio * 0.55);
+        p.leftLeg.rotation.x = swing; p.rightLeg.rotation.x = -swing;
+        p.leftArm.rotation.x = -swing * 0.88; p.rightArm.rotation.x = swing * 0.88;
+        p.leftArm.rotation.z = state === 'skate' ? 0.32 : 0.12;
+        p.rightArm.rotation.z = state === 'skate' ? -0.32 : -0.12;
+        p.torso.rotation.x = 0.16 + speedRatio * 0.22;
+        p.torso.rotation.y = Math.sin(t * freq) * 0.12;
+        p.pelvis.position.y = 0.90 + Math.abs(Math.sin(t * freq)) * 0.11;
+        if (p.scarfTail) p.scarfTail.rotation.x = 0.55 + speedRatio * 0.8 + Math.sin(t * 14) * 0.2;
+        if (p.ponytail) p.ponytail.rotation.x = -0.85 - speedRatio * 0.45 + Math.sin(t * freq * 2) * 0.15;
+      } else if (state === 'jump') {
+        p.leftLeg.rotation.x = -0.68; p.rightLeg.rotation.x = 0.55;
+        p.leftArm.rotation.x = -2.25; p.rightArm.rotation.x = -2.25;
+        p.leftArm.rotation.z = 0.38; p.rightArm.rotation.z = -0.38;
+        p.pelvis.position.y = 0.90;
+      } else if (state === 'dive') {
+        p.pelvis.rotation.x = 1.18; p.pelvis.position.y = 0.50;
+        p.leftArm.rotation.x = -2.7; p.rightArm.rotation.x = -2.7;
+        p.leftLeg.rotation.x = 0.3; p.rightLeg.rotation.x = -0.2;
+      } else if (state === 'stumble') {
+        p.torso.rotation.x = -0.42; p.torso.rotation.z = Math.sin(t * 24) * 0.25;
+        p.leftArm.rotation.x = -1.2; p.rightArm.rotation.x = -1.2;
+        p.pelvis.position.y = 0.78;
+      } else if (state === 'victory' || state === 'emote') {
+        const bounce = Math.abs(Math.sin(t * 7));
+        p.pelvis.position.y = 0.90 + bounce * 0.25;
+        p.leftArm.rotation.x = -2.6 + Math.sin(t * 14) * 0.25;
+        p.rightArm.rotation.x = -2.6 - Math.sin(t * 14) * 0.25;
+        p.leftArm.rotation.z = 0.35; p.rightArm.rotation.z = -0.35;
+        p.leftLeg.rotation.x = Math.sin(t * 7) * 0.25; p.rightLeg.rotation.x = -Math.sin(t * 7) * 0.25;
+      } else {
+        p.pelvis.position.y = 0.90 + Math.sin(t * 3.5) * 0.035;
+        p.leftArm.rotation.x = Math.sin(t * 3.5) * 0.08; p.rightArm.rotation.x = -Math.sin(t * 3.5) * 0.08;
+        p.leftArm.rotation.z = 0.14; p.rightArm.rotation.z = -0.14;
+        p.leftLeg.rotation.x = 0; p.rightLeg.rotation.x = 0;
+        if (p.scarfTail) p.scarfTail.rotation.x = 0.35 + Math.sin(t * 4) * 0.08;
+      }
+    }
+
+    // =========================================================================
+    // 6. INPUT MANAGER (PS5 DUALSENSE + HAPTICS + KEYBOARD + TOUCH)
+    // =========================================================================
+    const Input = {
+      keys: {},
+      touch: { up: false, down: false, left: false, right: false, jump: false, dive: false, sprint: false },
+      touchEnabled: false,
+      padStatus: [false, false],
+      prevButtons: [{}, {}],
+      menuCooldown: 0,
+      init() {
+        window.addEventListener('keydown', e => {
+          this.keys[e.code] = true;
+          if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && GameState.screen === 'race') e.preventDefault();
+          if ((e.code === 'Escape' || e.code === 'KeyP') && (GameState.screen === 'race' || GameState.screen === 'pause')) togglePause();
+          if (e.code === 'KeyR' && GameState.screen === 'race') respawnHuman(0);
+        });
+        window.addEventListener('keyup', e => { this.keys[e.code] = false; });
+        window.addEventListener('gamepadconnected', e => {
+          showToast(`🎮 PS5 DualSense Connected (Slot ${e.gamepad.index + 1})`);
+          this.updatePadBadges();
+        });
+        window.addEventListener('gamepaddisconnected', () => this.updatePadBadges());
+
+        const bindTouch = (id, prop) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const on = (e) => { e.preventDefault(); this.touch[prop] = true; };
+          const off = (e) => { e.preventDefault(); this.touch[prop] = false; };
+          el.addEventListener('touchstart', on, { passive: false });
+          el.addEventListener('touchend', off, { passive: false });
+          el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+        };
+        bindTouch('tc-up', 'up'); bindTouch('tc-down', 'down');
+        bindTouch('tc-left', 'left'); bindTouch('tc-right', 'right');
+        bindTouch('tc-jump', 'jump'); bindTouch('tc-dive', 'dive'); bindTouch('tc-sprint', 'sprint');
+      },
+      getGamepads() {
+        const raw = navigator.getGamepads ? navigator.getGamepads() : [];
+        const active = [];
+        for (let i = 0; i < raw.length; i++) if (raw[i] && raw[i].connected) active.push(raw[i]);
+        return active;
+      },
+      updatePadBadges() {
+        const pads = this.getGamepads();
+        for (let i = 0; i < 2; i++) {
+          const connected = !!pads[i];
+          if (this.padStatus[i] !== connected) {
+            this.padStatus[i] = connected;
+            const dot = document.getElementById(`dot-p${i+1}-pad`);
+            const txt = document.getElementById(`txt-p${i+1}-pad`);
+            if (dot && txt) {
+              dot.className = connected ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'w-2.5 h-2.5 rounded-full bg-slate-400';
+              txt.textContent = connected ? `PS5 P${i+1} CONNECTED` : `P${i+1}: KEYBOARD`;
+            }
+          }
+        }
+      },
+      rumble(playerIdx, weak = 0.3, strong = 0.5, duration = 120) {
+        const pad = this.getGamepads()[playerIdx];
+        if (!pad) return;
+        try {
+          if (pad.vibrationActuator && pad.vibrationActuator.playEffect) {
+            pad.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration, weakMagnitude: weak, strongMagnitude: strong }).catch(() => {});
+          }
+        } catch(e) {}
+      },
+      getPlayerInput(playerIdx) {
+        const pad = this.getGamepads()[playerIdx];
+        let mx = 0, mz = 0, camX = 0, jump = false, dive = false, sprint = false, resetCam = false, respawn = false;
+
+        if (playerIdx === 0) {
+          if (this.keys['KeyW'] || (GameState.mode === '1p' && this.keys['ArrowUp']) || this.touch.up) mz -= 1;
+          if (this.keys['KeyS'] || (GameState.mode === '1p' && this.keys['ArrowDown']) || this.touch.down) mz += 1;
+          if (this.keys['KeyA'] || (GameState.mode === '1p' && this.keys['ArrowLeft']) || this.touch.left) mx -= 1;
+          if (this.keys['KeyD'] || (GameState.mode === '1p' && this.keys['ArrowRight']) || this.touch.right) mx += 1;
+          if (this.keys['Space'] || this.touch.jump) jump = true;
+          if (this.keys['ShiftLeft'] || this.touch.sprint) sprint = true;
+          if (this.keys['KeyE'] || this.keys['KeyF'] || this.touch.dive) dive = true;
+        } else {
+          if (this.keys['ArrowUp']) mz -= 1;
+          if (this.keys['ArrowDown']) mz += 1;
+          if (this.keys['ArrowLeft']) mx -= 1;
+          if (this.keys['ArrowRight']) mx += 1;
+          if (this.keys['Enter'] || this.keys['Numpad0']) jump = true;
+          if (this.keys['ShiftRight']) sprint = true;
+          if (this.keys['Slash']) dive = true;
+        }
+
+        if (pad) {
+          const dz = 0.18;
+          const lx = Math.abs(pad.axes[0]) > dz ? pad.axes[0] : 0;
+          const ly = Math.abs(pad.axes[1]) > dz ? pad.axes[1] : 0;
+          if (lx !== 0 || ly !== 0) { mx = lx; mz = ly; }
+          if (pad.buttons[12]?.pressed) mz = -1;
+          if (pad.buttons[13]?.pressed) mz = 1;
+          if (pad.buttons[14]?.pressed) mx = -1;
+          if (pad.buttons[15]?.pressed) mx = 1;
+          camX = Math.abs(pad.axes[2] || 0) > 0.22 ? pad.axes[2] : 0;
+          if (pad.buttons[0]?.pressed) jump = true;
+          if (pad.buttons[1]?.pressed) dive = true;
+          if (pad.buttons[7]?.pressed || pad.buttons[5]?.pressed || pad.buttons[2]?.pressed) sprint = true;
+          if (pad.buttons[3]?.pressed) resetCam = true;
+          if (pad.buttons[4]?.pressed) respawn = true;
+        }
+
+        const len = Math.hypot(mx, mz);
+        if (len > 1) { mx /= len; mz /= len; }
+        return { mx, mz, camX, jump, dive, sprint, resetCam, respawn };
+      },
+      pollMenuNavigation(dt) {
+        this.updatePadBadges();
+        if (this.menuCooldown > 0) this.menuCooldown -= dt;
+        const pads = this.getGamepads();
+        const pad = pads[0];
+        if (!pad) return;
+
+        const btnPressed = (idx) => {
+          const now = !!pad.buttons[idx]?.pressed;
+          const prev = !!this.prevButtons[0][idx];
+          this.prevButtons[0][idx] = now;
+          return now && !prev;
+        };
+
+        if (GameState.screen === 'race' || GameState.screen === 'pause') {
+          if (btnPressed(9)) togglePause();
+          if (GameState.screen === 'pause' && (btnPressed(0) || btnPressed(1))) togglePause();
+          return;
+        }
+
+        const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;
+        const left = lx < -0.55 || pad.buttons[14]?.pressed;
+        const right = lx > 0.55 || pad.buttons[15]?.pressed;
+        const up = ly < -0.55 || pad.buttons[12]?.pressed;
+        const down = ly > 0.55 || pad.buttons[13]?.pressed;
+
+        if (this.menuCooldown <= 0 && (left || right || up || down)) {
+          this.menuCooldown = 0.18;
+          AudioEngine.sfxClick();
+          if (GameState.screen === 'title') {
+            GameState.menuFocus = (GameState.menuFocus + 1) % 2;
+            updateTitleFocus();
+          } else if (GameState.screen === 'charselect') {
+            const delta = right ? 1 : left ? -1 : down ? 4 : -4;
+            const n = CHARACTERS.length;
+            GameState.p1CharIdx = (GameState.p1CharIdx + delta + n) % n;
+            if (GameState.mode === '2p' && GameState.p1CharIdx === GameState.p2CharIdx) GameState.p1CharIdx = (GameState.p1CharIdx + 1) % n;
+            refreshCharSelectUI(true);
+            triggerPreviewEmote(0);
+          } else if (GameState.screen === 'courseselect') {
+            const delta = (right || down) ? 1 : -1;
+            const n = COURSES.length;
+            GameState.selectedCourseIdx = (GameState.selectedCourseIdx + delta + n) % n;
+            refreshCourseSelectUI();
+          }
+        }
+
+        if (btnPressed(0)) {
+          AudioEngine.sfxClick();
+          if (GameState.screen === 'title') startMode(GameState.menuFocus === 0 ? '1p' : '2p');
+          else if (GameState.screen === 'charselect') openCourseSelect();
+          else if (GameState.screen === 'courseselect') startSelectedCourse();
+          else if (GameState.screen === 'podium') document.getElementById('btn-podium-next').click();
+        }
+        if (btnPressed(1)) {
+          AudioEngine.sfxClick();
+          if (GameState.screen === 'charselect') openTitle();
+          else if (GameState.screen === 'courseselect') openCharSelect();
+        }
+        if (btnPressed(2) && GameState.screen === 'charselect') triggerPreviewEmote(0);
+      }
+    };
+
+    // =========================================================================
+    // 7. GLOBAL GAME STATE & THREE.JS CORE
+    // =========================================================================
+    const GameState = {
+      screen: 'title',
+      mode: '1p',
+      fieldSize: 19,
+      menuFocus: 0,
+      p1CharIdx: 0,
+      p2CharIdx: 1,
+      selectedCourseIdx: 0,
+      championshipActive: false,
+      championshipEventIdx: 0,
+      championshipPoints: new Array(19).fill(0),
+      raceTime: 0,
+      raceStarted: false,
+      raceFinished: false,
+      shakeTimer: 0
+    };
+
+    let renderer, scene, cam1, cam2;
+    let worldGroup = null, previewGroup = null, podiumGroup = null;
+    let sunLight, hemiLight, clock = new THREE.Clock();
+
+    let racers = [], platforms = [], obstacles = [], boostRings = [], jumpPads = [], checkpoints = [];
+    let stars = [], powerups = [], windZones = [], particles = [], snowSystem = null, auroraMeshes = [];
+    let finishZ = -300, previewMeshes = [], previewEmoteTimers = [0, 0];
+
+    function initThree() {
+      const canvas = document.getElementById('game-canvas');
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      scene = new THREE.Scene();
+      cam1 = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 750);
+      cam2 = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 750);
+
+      hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x38bdf8, 0.95);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      sunLight.position.set(50, 95, 45);
+      scene.add(sunLight);
+
+      createSharedResources();
+      window.addEventListener('resize', onResize);
+    }
+
+    function onResize() {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (GameState.screen === 'race' && GameState.mode === '2p') {
+        cam1.aspect = (window.innerWidth / 2) / window.innerHeight;
+        cam2.aspect = (window.innerWidth / 2) / window.innerHeight;
+        cam1.updateProjectionMatrix(); cam2.updateProjectionMatrix();
+      } else {
+        cam1.aspect = window.innerWidth / window.innerHeight;
+        cam1.updateProjectionMatrix();
+      }
+    }
+
+    function clearSceneGroups() {
+      [worldGroup, previewGroup, podiumGroup].forEach(g => { if (g) scene.remove(g); });
+      worldGroup = null; previewGroup = null; podiumGroup = null;
+      racers = []; platforms = []; obstacles = []; boostRings = []; jumpPads = [];
+      checkpoints = []; stars = []; powerups = []; windZones = []; particles = [];
+      snowSystem = null; auroraMeshes = [];
+    }
+
+    // =========================================================================
+    // 8. PARTICLE SYSTEM, FALLING SNOW & HYPE POPUPS
+    // =========================================================================
+    function createSnowfall(parent, count = 750, heavy = false) {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 160;
+        pos[i * 3 + 1] = Math.random() * 65;
+        pos[i * 3 + 2] = -Math.random() * 580 + 40;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xffffff, size: heavy ? 0.55 : 0.36, transparent: true, opacity: 0.85 });
+      snowSystem = new THREE.Points(geo, mat);
+      snowSystem.userData.heavy = heavy;
+      parent.add(snowSystem);
+    }
+
+    function updateSnowfall(dt) {
+      if (!snowSystem) return;
+      const pos = snowSystem.geometry.attributes.position.array;
+      const fallSpd = snowSystem.userData.heavy ? 18 : 9;
+      const windSpd = snowSystem.userData.heavy ? 14 : 2.5;
+      for (let i = 0; i < pos.length; i += 3) {
+        pos[i] += windSpd * dt;
+        pos[i + 1] -= fallSpd * dt;
+        if (pos[i + 1] < -10) pos[i + 1] = 60;
+        if (pos[i] > 80) pos[i] = -80;
+      }
+      snowSystem.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function spawnParticles(pos, color, count = 6, spread = 3.5, up = 4.5, life = 0.55) {
+      const parent = worldGroup || podiumGroup;
+      if (!parent || particles.length > 220) return;
+      const mat = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(SharedGeo.particle, mat);
+        m.position.copy(pos);
+        parent.add(m);
+        particles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * spread,
+          vy: Math.random() * up + 1.2,
+          vz: (Math.random() - 0.5) * spread,
+          life, maxLife: life
+        });
+      }
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+          particles.splice(i, 1);
+          continue;
+        }
+        p.vy -= 14 * dt;
+        p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += 5 * dt; p.mesh.rotation.y += 4 * dt;
+        p.mesh.scale.setScalar(p.life / p.maxLife);
+      }
+    }
+
+    function spawnHypePopup(text, colorClass = 'text-amber-200', playerIdx = 0) {
+      const container = document.getElementById('hype-container');
+      const el = document.createElement('div');
+      const leftPct = GameState.mode === '2p' ? (playerIdx === 0 ? '25%' : '75%') : '50%';
+      el.className = `fixed top-20 font-black italic text-2xl sm:text-3xl title-glow hype-pop ${colorClass}`;
+      el.style.left = leftPct;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 1050);
+    }
+
+    // =========================================================================
+    // 9. REALISTIC 3D WINTER WORLD & 10-STAGE COURSE BUILDER
+    // =========================================================================
+    function addSnowPine(parent, x, y, z, scale = 1) {
+      const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 3.2, 7), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
+      trunk.position.y = 1.6; g.add(trunk);
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.75 });
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 });
+      [4.2, 6.2, 7.9].forEach((py, idx) => {
+        const r = 2.6 - idx * 0.55;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 3.2, 7), pineMat); cone.position.y = py; g.add(cone);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, 1.3, 7), snowMat); cap.position.y = py + 1.0; g.add(cap);
+      });
+      parent.add(g);
+    }
+
+    function addAlpineMountains(parent, length = 500) {
+      const mtnMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
+      for (let z = 30; z > -length - 80; z -= 65) {
+        [-75, 75].forEach(side => {
+          const h = 42 + Math.random() * 34;
+          const m = new THREE.Mesh(new THREE.ConeGeometry(28 + Math.random() * 14, h, 6), mtnMat);
+          m.position.set(side + (Math.random() - 0.5) * 18, h / 2 - 14, z);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(13, h * 0.42, 6), snowMat);
+          cap.position.y = h * 0.30; m.add(cap);
+          parent.add(m);
+        });
+      }
+    }
+
+    function addAuroraRibbons(parent) {
+      const cols = [0x34d399, 0x38bdf8, 0xc084fc];
+      cols.forEach((col, idx) => {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(240, 26, 20, 2),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+        );
+        mesh.position.set((idx - 1) * 40, 62 + idx * 8, -220 - idx * 45);
+        mesh.rotation.x = 0.25;
+        parent.add(mesh);
+        auroraMeshes.push(mesh);
+      });
+    }
+
+    function addWinterStadiumScenery(parent) {
+      // Towering illuminated grandstands + cheering crowd dots + floodlights + flaming Olympic cauldron
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 });
+      for (let z = -20; z > -550; z -= 60) {
+        [-24, 24].forEach(side => {
+          const stand = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 48), standMat);
+          stand.position.set(side, 6, z); parent.add(stand);
+          const banner = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.2, 46), new THREE.MeshStandardMaterial({ map: Textures.banner }));
+          banner.position.set(side > 0 ? -5.2 : 5.2, 5.5, 0); stand.add(banner);
+          // Stadium floodlight tower
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 22, 8), standMat);
+          pole.position.set(side * 1.2, 11, z); parent.add(pole);
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 1.2), trimMat);
+          lamp.position.y = 11.5; pole.add(lamp);
+        });
+      }
+      // Flaming Winter Olympic Cauldron behind finish
+      const cauldron = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 2.2, 5, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.25 }));
+      cauldron.position.set(0, 18, -580); parent.add(cauldron);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(3.5, 8, 10), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+      flame.position.set(0, 24.5, -580); parent.add(flame);
+    }
+
+    function buildCourse(courseId) {
+      clearSceneGroups();
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      const isNight = ['aurora', 'spire', 'fortress', 'cryo', 'hellscape', 'citadel', 'arena'].includes(courseId);
+      if (courseId === 'meadow') {
+        scene.background = new THREE.Color(0x7dd3fc); scene.fog = new THREE.FogExp2(0xbae6fd, 0.0022);
+      } else if (courseId === 'fjord' || courseId === 'canyon') {
+        scene.background = new THREE.Color(0x38bdf8); scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0024);
+      } else if (courseId === 'arena') {
+        scene.background = new THREE.Color(0x0b1936); scene.fog = new THREE.FogExp2(0x1e3a8a, 0.0020);
+        addAuroraRibbons(worldGroup); addWinterStadiumScenery(worldGroup);
+      } else {
+        scene.background = new THREE.Color(0x0f172a); scene.fog = new THREE.FogExp2(0x1e293b, 0.0025);
+        addAuroraRibbons(worldGroup);
+      }
+
+      createSnowfall(worldGroup, isNight ? 950 : 650, ['spire', 'cryo', 'hellscape'].includes(courseId));
+      addAlpineMountains(worldGroup, courseId === 'arena' ? 580 : 480);
+
+      const makeMat = (tex, len, rough = 0.55) => {
+        const t = tex.clone(); t.needsUpdate = true;
+        t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1, Math.max(1, Math.round(len / 14)));
+        return new THREE.MeshStandardMaterial({ map: t, roughness: rough });
+      };
+
+      function addPlatform(x, y, z, w, h, d, surface = 'snow', options = {}) {
+        let mat;
+        if (surface === 'ice') mat = makeMat(Textures.glacierIce, d, 0.12);
+        else if (surface === 'stadium') mat = makeMat(Textures.stadiumTrack, d, 0.45);
+        else if (surface === 'timber') mat = makeMat(Textures.timber, d, 0.78);
+        else if (surface === 'conveyor') mat = makeMat(Textures.conveyor, d, 0.4);
+        else if (surface === 'thinice') mat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.15, transparent: true, opacity: 0.78 });
+        else if (surface === 'powder') mat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95 });
+        else mat = makeMat(Textures.snowTrack, d, 0.65);
+
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y - h / 2, z);
+        worldGroup.add(mesh);
+
+        if (options.trim) {
+          const trimMat = new THREE.MeshStandardMaterial({ color: options.trim, roughness: 0.35 });
+          const tL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, d), trimMat); tL.position.set(-w/2, h/2 + 0.14, 0);
+          const tR = tL.clone(); tR.position.x = w/2;
+          mesh.add(tL, tR);
+        }
+        const pObj = {
+          mesh, baseX: x, baseY: y, baseZ: z, x, y, z, w, h, d, surface,
+          moving: options.moving || null,
+          conveyor: options.conveyor || 0,
+          vanish: surface === 'thinice' || !!options.vanish,
+          vanishPhase: options.vanishPhase || 0,
+          solid: true
+        };
+        platforms.push(pObj);
+        return pObj;
+      }
+
+      function addHurdle(x, y, z, w = 14) {
+        const g = new THREE.Group(); g.position.set(x, y, z);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, 0.28), new THREE.MeshStandardMaterial({ map: Textures.hurdle }));
+        bar.position.y = 1.25;
+        const legMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.35, 0.7), legMat); legL.position.set(-w/2 + 0.3, 0.67, 0);
+        const legR = legL.clone(); legR.position.x = w/2 - 0.3;
+        g.add(bar, legL, legR); worldGroup.add(g);
+        obstacles.push({ type: 'hurdle', x, y, z, w, h: 1.4, mesh: g });
+      }
+
+      function addSweeper(x, y, z, radius = 6.5, speed = 2.4) {
+        const g = new THREE.Group(); g.position.set(x, y, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25 }));
+        post.position.y = 1.1; g.add(post);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, radius * 2, 8), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 }));
+        arm.rotation.z = Math.PI / 2; arm.position.y = 1.05;
+        g.add(arm); worldGroup.add(g);
+        obstacles.push({ type: 'sweeper', x, y, z, radius, speed, angle: Math.random() * Math.PI * 2, mesh: g });
+      }
+
+      function addPendulum(x, y, z, amp = 7.5, speed = 2.6) {
+        const pivot = new THREE.Group(); pivot.position.set(x, y + 9, z);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 7.6, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        rod.position.y = -3.8; pivot.add(rod);
+        const hammer = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.8, 10), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.45 }));
+        hammer.rotation.z = Math.PI / 2; hammer.position.y = -7.6;
+        pivot.add(hammer); worldGroup.add(pivot);
+        obstacles.push({ type: 'pendulum', x, y, z, amp, speed, phase: Math.random() * Math.PI * 2, mesh: pivot, curX: x });
+      }
+
+      function addAvalanche(x, y, z, zStart, zEnd, speed = 18) {
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 }));
+        mesh.position.set(x, y + 1.55, z); worldGroup.add(mesh);
+        obstacles.push({ type: 'boulder', x, y, z, zStart, zEnd, speed, mesh });
+      }
+
+      function addJumpPad(x, y, z, power = 24) {
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.1, 2.4, 0.45, 16),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.2 })
+        );
+        mesh.position.set(x, y + 0.22, z); worldGroup.add(mesh);
+        jumpPads.push({ x, y, z, radius: 2.5, power, mesh });
+      }
+
+      function addBoostRing(x, y, z) {
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(2.2, 0.24, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.6, roughness: 0.2 })
+        );
+        mesh.position.set(x, y + 2.4, z); worldGroup.add(mesh);
+        boostRings.push({ x, y: y + 2.4, z, radius: 2.7, mesh });
+      }
+
+      function addStar(x, y, z) {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55, 0),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.65, roughness: 0.2 })
+        );
+        mesh.position.set(x, y + 1.2, z); worldGroup.add(mesh);
+        stars.push({ x, y: y + 1.2, z, mesh, collected: false });
+      }
+
+      function addPowerup(x, y, z, kind) {
+        const colors = { turbo: 0xf97316, feather: 0x34d399, shield: 0x38bdf8 };
+        const mesh = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.75, 0),
+          new THREE.MeshStandardMaterial({ color: colors[kind], emissive: colors[kind], emissiveIntensity: 0.6, roughness: 0.15 })
+        );
+        mesh.position.set(x, y + 1.4, z); worldGroup.add(mesh);
+        powerups.push({ x, y: y + 1.4, z, kind, mesh, cooldown: 0 });
+      }
+
+      function addWindZone(x, y, z, w, d, forceX) {
+        windZones.push({ x, y, z, w, d, forceX });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.16 }));
+        box.position.set(x, y + 2, z); worldGroup.add(box);
+      }
+
+      function addCheckpoint(x, y, z, index) {
+        const g = new THREE.Group(); g.position.set(x, y, z);
+        const archMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.55 });
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 6.5, 0.65), archMat); pL.position.set(-8.5, 3.25, 0);
+        const pR = pL.clone(); pR.position.x = 8.5;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(17.7, 1.3, 0.7), new THREE.MeshStandardMaterial({ map: Textures.banner })); top.position.set(0, 6.5, 0);
+        g.add(pL, pR, top); worldGroup.add(g);
+        checkpoints.push({ x, y: y + 1.5, z, index });
+      }
+
+      function addFinishArch(x, y, z) {
+        const g = new THREE.Group(); g.position.set(x, y, z);
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.25 });
+        const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 10.5, 10), pillarMat); pL.position.set(-9.5, 5.25, 0);
+        const pR = pL.clone(); pR.position.x = 9.5;
+        const banner = new THREE.Mesh(new THREE.BoxGeometry(20, 2.5, 0.6), new THREE.MeshStandardMaterial({ map: Textures.checker }));
+        banner.position.set(0, 9.5, 0);
+        g.add(pL, pR, banner); worldGroup.add(g);
+        finishZ = z;
+      }
+
+      // Build each of the 10 handcrafted Winter School stages
+      if (courseId === 'meadow') {
+        addPlatform(0, 0, -45, 22, 2, 110, 'snow', { trim: 0x38bdf8 });
+        addStar(-3, 0, -20); addStar(0, 0, -28); addStar(3, 0, -36);
+        addHurdle(0, 0, -42, 18);
+        addPowerup(0, 0, -56, 'turbo');
+        addBoostRing(0, 0, -72);
+        addJumpPad(0, 0, -94, 21);
+        addPlatform(0, 2, -162, 22, 2, 118, 'timber', { trim: 0xfde047 });
+        addCheckpoint(0, 2, -110, 1);
+        addHurdle(0, 2, -138, 18);
+        addPowerup(0, 2, -160, 'feather');
+        addBoostRing(0, 2, -182);
+        addPlatform(0, 2, -266, 22, 2, 98, 'snow', { trim: 0x38bdf8 });
+        addCheckpoint(0, 2, -226, 2);
+        addHurdle(0, 2, -252, 18);
+        addBoostRing(0, 2, -276);
+        addFinishArch(0, 2, -300);
+        for (let z = 0; z > -310; z -= 32) { addSnowPine(worldGroup, -18, -2, z, 1.1); addSnowPine(worldGroup, 18, -2, z - 14, 1.0); }
+
+      } else if (courseId === 'fjord') {
+        addPlatform(0, 0, -40, 20, 2, 100, 'snow', { trim: 0xffffff });
+        addBoostRing(0, 0, -24); addHurdle(0, 0, -46, 18); addPowerup(0, 0, -68, 'turbo'); addJumpPad(0, 0, -84, 23);
+        addPlatform(0, 2, -148, 20, 2, 100, 'ice', { trim: 0x7dd3fc });
+        addCheckpoint(0, 2, -104, 1);
+        addSweeper(0, 2, -144, 7.6, 2.2);
+        addPowerup(0, 2, -176, 'shield');
+        addPlatform(0, 2, -210, 13, 1.5, 22, 'timber', { moving: { axis: 'x', amp: 5, speed: 1.5, phase: 0 } });
+        addPlatform(0, 2, -288, 20, 2, 126, 'ice', { trim: 0xfde047 });
+        addCheckpoint(0, 2, -234, 2);
+        addBoostRing(-4, 2, -262); addBoostRing(4, 2, -286);
+        addHurdle(0, 2, -310, 18);
+        addFinishArch(0, 2, -340);
+
+      } else if (courseId === 'canyon') {
+        addPlatform(0, 0, -35, 18, 2, 90, 'snow', { trim: 0x38bdf8 });
+        addAvalanche(-3.5, 0, -65, -75, -18, 16); addAvalanche(3.5, 0, -45, -75, -18, 18);
+        addJumpPad(0, 0, -74, 24);
+        addPlatform(0, 3, -134, 18, 2, 96, 'ice', { trim: 0x7dd3fc });
+        addCheckpoint(0, 3, -92, 1);
+        addWindZone(0, 3, -130, 18, 40, 8);
+        addSweeper(0, 3, -124, 7.2, 2.5); addSweeper(0, 3, -150, 7.2, -2.5);
+        addPowerup(0, 3, -168, 'feather');
+        addPlatform(0, 3, -196, 11, 1.5, 18, 'ice', { moving: { axis: 'x', amp: 6, speed: 1.8, phase: 0 } });
+        addPlatform(0, 4, -222, 11, 1.5, 18, 'ice', { moving: { axis: 'x', amp: 6, speed: 1.9, phase: Math.PI } });
+        addPlatform(0, 4, -306, 18, 2, 144, 'snow', { trim: 0xfde047 });
+        addCheckpoint(0, 4, -244, 2);
+        addAvalanche(0, 4, -330, -345, -255, 21);
+        addSweeper(0, 4, -320, 7.5, 2.8);
+        addBoostRing(0, 4, -348);
+        addFinishArch(0, 4, -370);
+
+      } else if (courseId === 'aurora') {
+        addPlatform(0, 0, -30, 18, 2, 80, 'ice', { trim: 0x34d399 });
+        addPendulum(0, 0, -38, 7.5, 2.5); addJumpPad(0, 0, -64, 25);
+        addPlatform(0, 6, -118, 16, 2, 82, 'ice', { trim: 0x38bdf8 });
+        addCheckpoint(0, 6, -84, 1);
+        addSweeper(0, 6, -110, 6.8, 2.8); addSweeper(0, 6, -134, 6.8, -3.0);
+        addPowerup(0, 6, -148, 'shield');
+        addPlatform(-3.5, 6, -170, 6.5, 1.2, 15, 'thinice', { vanishPhase: 0 });
+        addPlatform(3.5, 6, -170, 6.5, 1.2, 15, 'thinice', { vanishPhase: Math.PI });
+        addPlatform(0, 7, -194, 9.5, 1.2, 16, 'ice', { moving: { axis: 'x', amp: 6.5, speed: 2.2, phase: 0 } });
+        addPlatform(0, 8, -264, 16, 2, 106, 'snow', { trim: 0xfde047 });
+        addCheckpoint(0, 8, -220, 2);
+        addPendulum(0, 8, -248, 7.5, 2.9); addPendulum(0, 8, -274, 7.5, -2.9);
+        addJumpPad(0, 8, -308, 26);
+        addPlatform(0, 14, -358, 18, 2, 82, 'ice', { trim: 0x34d399 });
+        addCheckpoint(0, 14, -322, 3);
+        addBoostRing(0, 14, -370);
+        addFinishArch(0, 14, -390);
+
+      } else if (courseId === 'spire' || courseId === 'fortress') {
+        const hardMul = courseId === 'fortress' ? 1.15 : 1.0;
+        addPlatform(0, 0, -28, 18, 2, 76, 'snow', { trim: 0x38bdf8 });
+        addPowerup(0, 0, -24, 'shield');
+        addSweeper(0, 0, -48, 6.8, 3.0 * hardMul);
+        addJumpPad(0, 0, -62, 26);
+        addPlatform(0, 5, -120, 16, 2, 88, 'ice', { trim: 0xc084fc });
+        addCheckpoint(0, 5, -84, 1);
+        addWindZone(0, 5, -120, 18, 50, 10 * hardMul);
+        addAvalanche(-3, 5, -140, -155, -90, 22 * hardMul); addAvalanche(3, 5, -115, -155, -90, 24 * hardMul);
+        addPendulum(0, 5, -128, 7.2, 3.0 * hardMul);
+        addPlatform(-4, 5, -182, 6.5, 1.4, 34, 'conveyor', { conveyor: 1 });
+        addPlatform(4, 5, -182, 6.5, 1.4, 34, 'conveyor', { conveyor: -1 });
+        addPlatform(0, 6, -220, 8.5, 1.2, 18, 'thinice', { vanishPhase: 0 });
+        addPlatform(0, 7, -246, 9, 1.5, 16, 'ice', { moving: { axis: 'x', amp: 7, speed: 2.5 * hardMul, phase: 0 } });
+        addPlatform(0, 8, -338, 16, 2, 160, 'ice', { trim: 0xfde047 });
+        addCheckpoint(0, 8, -268, 2);
+        addSweeper(0, 8, -296, 6.8, 3.4 * hardMul); addSweeper(0, 8, -318, 6.8, -3.6 * hardMul); addSweeper(0, 8, -340, 6.8, 3.8 * hardMul);
+        addPowerup(0, 8, -360, 'turbo');
+        addPendulum(0, 8, -382, 7.6, 3.3 * hardMul);
+        addBoostRing(0, 8, -398);
+        addFinishArch(0, 8, courseId === 'fortress' ? -430 : -410);
+
+      } else if (courseId === 'cryo' || courseId === 'hellscape' || courseId === 'citadel') {
+        const tier = courseId === 'cryo' ? 1 : courseId === 'hellscape' ? 2 : 3;
+        const len = tier === 1 ? 450 : tier === 2 ? 470 : 490;
+        addPlatform(0, 0, -26, 18, 2, 72, 'ice', { trim: 0x38bdf8 });
+        addPowerup(0, 0, -20, 'shield');
+        addPendulum(0, 0, -38, 7.4, 3.2 + tier * 0.25);
+        addSweeper(0, 0, -54, 6.8, 3.6 + tier * 0.25);
+
+        addPlatform(-4.2, 0, -86, 5.5, 1.4, 42, 'conveyor', { conveyor: 1 });
+        addPlatform(4.2, 0, -86, 5.5, 1.4, 42, 'conveyor', { conveyor: -1 });
+        addBoostRing(-4.2, 0, -96);
+
+        addPlatform(0, 0, -124, 15, 2, 28, 'snow', { trim: 0xf472b6 });
+        addCheckpoint(0, 0, -116, 1);
+        addPowerup(0, 0, -130, 'feather');
+
+        addPlatform(0, 0, -154, 6.8, 1.2, 20, 'thinice', { vanishPhase: 0 });
+        addWindZone(0, 0, -154, 16, 22, 12 + tier * 1.5);
+        addPlatform(0, 1, -180, 6.8, 1.2, 20, 'thinice', { vanishPhase: Math.PI });
+        addWindZone(0, 1, -180, 16, 22, -(12 + tier * 1.5));
+
+        addPlatform(0, 2, -242, 15, 2, 92, 'ice', { trim: 0xfde047 });
+        addCheckpoint(0, 2, -204, 2);
+        addAvalanche(-3, 2, -270, -282, -210, 24 + tier * 2);
+        addAvalanche(3, 2, -245, -282, -210, 26 + tier * 2);
+        addSweeper(0, 2, -234, 6.8, 3.9 + tier * 0.2);
+        addPendulum(0, 2, -264, 7.5, 3.6 + tier * 0.2);
+        addJumpPad(0, 2, -282, 27);
+
+        addPlatform(0, 9, -314, 8.2, 1.4, 18, 'ice', { moving: { axis: 'x', amp: 7.5, speed: 2.8 + tier * 0.2, phase: 0 } });
+        addPlatform(0, 10, -342, 8.2, 1.4, 18, 'ice', { moving: { axis: 'x', amp: 7.5, speed: 3.0 + tier * 0.2, phase: Math.PI } });
+
+        addPlatform(0, 11, -418, 15, 2, 136, 'ice', { trim: 0x38bdf8 });
+        addCheckpoint(0, 11, -360, 3);
+        addPowerup(0, 11, -372, 'turbo');
+        addPendulum(0, 11, -394, 7.6, 3.8 + tier * 0.2);
+        addSweeper(0, 11, -416, 7.0, 4.2 + tier * 0.2);
+        addSweeper(0, 11, -436, 7.0, -(4.2 + tier * 0.2));
+        addBoostRing(0, 11, -(len - 18));
+        addFinishArch(0, 11, -len);
+
+      } else {
+        // 10. IMPOSSIBLE WINTER ARENA (5-Zone Olympic Decathlon Mega-Gauntlet!)
+        // Zone 1: Ice-Track Hurdle & Sled Sprint
+        addPlatform(0, 0, -45, 20, 2, 110, 'stadium', { trim: 0xfde047 });
+        addPowerup(0, 0, -22, 'shield');
+        addHurdle(0, 0, -36, 18); addHurdle(0, 0, -52, 18);
+        addAvalanche(-4, 0, -88, -94, -30, 25); addAvalanche(4, 0, -68, -94, -30, 25);
+        addBoostRing(0, 0, -82);
+        addJumpPad(0, 0, -96, 26);
+
+        // Zone 2: Giant Frozen Pendulum & Sweeper Ring
+        addPlatform(0, 5, -162, 18, 2, 104, 'ice', { trim: 0x38bdf8 });
+        addCheckpoint(0, 5, -118, 1);
+        addPendulum(0, 5, -142, 7.8, 3.6);
+        addSweeper(0, 5, -164, 7.5, 4.0);
+        addSweeper(0, 5, -184, 7.5, -4.2);
+        addPendulum(0, 5, -202, 7.8, 3.8);
+
+        // Zone 3: Collapsing Thin-Ice Labyrinth & Turbine Blizzard Tunnel
+        addPlatform(0, 5, -236, 16, 2, 32, 'stadium', { trim: 0xf43f5e });
+        addCheckpoint(0, 5, -226, 2);
+        addPowerup(0, 5, -242, 'feather');
+        addPlatform(-4, 5, -268, 6.2, 1.2, 22, 'thinice', { vanishPhase: 0 });
+        addPlatform(4, 5, -268, 6.2, 1.2, 22, 'thinice', { vanishPhase: Math.PI });
+        addWindZone(0, 5, -268, 18, 26, 15);
+        addPlatform(0, 6, -302, 7.5, 1.2, 26, 'conveyor', { conveyor: -1 });
+        addWindZone(0, 6, -302, 18, 28, -15);
+        addBoostRing(0, 6, -302);
+
+        // Zone 4: Soaring Stadium Ski-Jump Skyway
+        addPlatform(0, 6, -356, 18, 2, 68, 'stadium', { trim: 0xfde047 });
+        addCheckpoint(0, 6, -330, 3);
+        addPowerup(0, 6, -346, 'turbo');
+        addJumpPad(0, 6, -382, 30);
+        addBoostRing(0, 15, -402);
+        addPlatform(0, 12, -432, 9.5, 1.4, 22, 'ice', { moving: { axis: 'x', amp: 7.5, speed: 3.1, phase: 0 } });
+        addPlatform(0, 13, -464, 9.5, 1.4, 22, 'ice', { moving: { axis: 'x', amp: 7.5, speed: 3.3, phase: Math.PI } });
+
+        // Zone 5: The Impossible Crown Spire to the Flaming Cauldron Finish!
+        addPlatform(0, 14, -524, 16, 2, 94, 'stadium', { trim: 0xfde047 });
+        addCheckpoint(0, 14, -484, 4);
+        addPendulum(0, 14, -504, 7.6, 4.0);
+        addSweeper(0, 14, -526, 7.2, 4.5);
+        addBoostRing(0, 14, -544);
+        addFinishArch(0, 14, -560);
+      }
+    }
+
+    // =========================================================================
+    // 10. WINTER PHYSICS, POWER-UPS, AI & DYNAMIC CAMERA
+    // =========================================================================
+    function createRacers() {
+      racers = [];
+      let indices = CHARACTERS.map((_, i) => i);
+      if (GameState.fieldSize === 8) {
+        const chosen = [GameState.p1CharIdx];
+        if (GameState.mode === '2p') chosen.push(GameState.p2CharIdx);
+        const others = indices.filter(i => !chosen.includes(i)).sort(() => Math.random() - 0.5);
+        indices = [...chosen, ...others.slice(0, 8 - chosen.length)];
+      }
+
+      indices.forEach((charIdx, slotIdx) => {
+        const charDef = CHARACTERS[charIdx];
+        let controlType = 'ai', playerIdx = -1;
+        if (charIdx === GameState.p1CharIdx) { controlType = 'human'; playerIdx = 0; }
+        else if (GameState.mode === '2p' && charIdx === GameState.p2CharIdx) { controlType = 'human'; playerIdx = 1; }
+
+        const col = slotIdx % 10, row = Math.floor(slotIdx / 10);
+        const startX = -7.2 + col * 1.6, startZ = row * 2.2;
+
+        const mesh = buildCharacterMesh(charDef, true);
+        mesh.position.set(startX, 0, startZ); mesh.rotation.y = Math.PI;
+        worldGroup.add(mesh);
+
+        racers.push({
+          charIdx, charDef, controlType, playerIdx, mesh,
+          pos: new THREE.Vector3(startX, 0, startZ),
+          vel: new THREE.Vector3(0, 0, 0),
+          yaw: Math.PI, camYaw: 0,
+          onGround: true, surface: 'snow', coyoteTime: 0, jumpBuffer: 0,
+          stamina: 100, stars: 0, falls: 0,
+          diveTimer: 0, stumbleTimer: 0, invulnTimer: 0,
+          boostTimer: 0, featherTimer: 0, hasShield: false,
+          lastCheckpoint: new THREE.Vector3(startX, 1.5, startZ),
+          finished: false, finishTime: 0, animTime: Math.random() * 5,
+          aiLane: (Math.random() - 0.5) * 10, aiSkill: 0.87 + Math.random() * 0.14,
+          prevJump: false, prevDive: false, prevRespawn: false
+        });
+      });
+    }
+
+    function respawnHuman(playerIdx) {
+      const r = racers.find(x => x.playerIdx === playerIdx);
+      if (!r || r.finished) return;
+      r.pos.copy(r.lastCheckpoint); r.vel.set(0, 0, 0); r.invulnTimer = 1.0; r.falls++;
+      showToast(`❄️ ${r.charDef.name} reset to Checkpoint!`);
+    }
+
+    function updateRacer(r, dt) {
+      r.animTime += dt;
+      if (r.diveTimer > 0) r.diveTimer -= dt;
+      if (r.stumbleTimer > 0) r.stumbleTimer -= dt;
+      if (r.invulnTimer > 0) r.invulnTimer -= dt;
+      if (r.boostTimer > 0) r.boostTimer -= dt;
+      if (r.featherTimer > 0) r.featherTimer -= dt;
+      if (r.coyoteTime > 0) r.coyoteTime -= dt;
+      if (r.jumpBuffer > 0) r.jumpBuffer -= dt;
+
+      if (r.mesh.userData.parts?.shieldMesh) r.mesh.userData.parts.shieldMesh.visible = r.hasShield;
+
+      if (!GameState.raceStarted) { animateCharacter(r.mesh, 'idle', r.animTime); return; }
+      if (r.finished) {
+        r.vel.multiplyScalar(0.9); r.pos.addScaledVector(r.vel, dt);
+        r.mesh.position.copy(r.pos); animateCharacter(r.mesh, 'victory', r.animTime);
+        return;
+      }
+
+      let mx = 0, mz = 0, jumpEdge = false, diveEdge = false, sprint = false;
+      if (r.controlType === 'human') {
+        const inp = Input.getPlayerInput(r.playerIdx);
+        r.camYaw -= inp.camX * 2.2 * dt;
+        if (inp.resetCam) r.camYaw = 0;
+        if (inp.respawn && !r.prevRespawn) respawnHuman(r.playerIdx);
+        r.prevRespawn = inp.respawn;
+
+        const sinY = Math.sin(r.camYaw), cosY = Math.cos(r.camYaw);
+        mx = inp.mx * cosY + inp.mz * sinY;
+        mz = -inp.mx * sinY + inp.mz * cosY;
+        jumpEdge = inp.jump && !r.prevJump;
+        diveEdge = inp.dive && !r.prevDive;
+        r.prevJump = inp.jump; r.prevDive = inp.dive;
+        sprint = inp.sprint;
+      } else {
+        mz = -1;
+        let targetX = r.aiLane;
+        for (const p of platforms) {
+          if (p.solid && r.pos.z <= p.z + p.d/2 + 12 && r.pos.z >= p.z - p.d/2 - 4) {
+            targetX = THREE.MathUtils.clamp(r.aiLane, p.x - p.w/2 + 1.4, p.x + p.w/2 - 1.4);
+            break;
+          }
+        }
+        mx = THREE.MathUtils.clamp((targetX - r.pos.x) * 0.45, -0.9, 0.9);
+        for (const ob of obstacles) {
+          if (ob.type === 'hurdle' && r.pos.z > ob.z && r.pos.z - ob.z < 4.5 && r.onGround) jumpEdge = true;
+        }
+        if (r.stamina > 35 && Math.random() < 0.04) sprint = true;
+        if (r.stamina > 18 && r.pos.z < finishZ + 90) sprint = true;
+      }
+
+      if (jumpEdge) r.jumpBuffer = 0.16;
+
+      const isSprinting = sprint && r.stamina > 2 && (Math.abs(mx) > 0.1 || Math.abs(mz) > 0.1);
+      if (isSprinting) r.stamina = Math.max(0, r.stamina - 20 * dt);
+      else r.stamina = Math.min(100, r.stamina + 19 * dt);
+
+      let maxSpd = r.charDef.maxSpeed * (r.controlType === 'ai' ? r.aiSkill : 1.0);
+      if (r.surface === 'ice' || r.surface === 'thinice') maxSpd *= 1.14;
+      if (r.surface === 'powder' && r.boostTimer <= 0) maxSpd *= 0.72;
+      if (isSprinting) maxSpd *= 1.32;
+      if (r.boostTimer > 0) maxSpd *= 1.44;
+      if (r.stumbleTimer > 0) maxSpd *= 0.48;
+
+      if (r.diveTimer <= 0) {
+        const isIce = (r.surface === 'ice' || r.surface === 'thinice') && r.onGround;
+        const gripFactor = isIce ? (0.045 + r.charDef.iceGrip * 0.04) : (r.onGround ? 0.16 : 0.08);
+        const lerpAmt = Math.min(1, r.charDef.accel * dt * gripFactor);
+        r.vel.x = THREE.MathUtils.lerp(r.vel.x, mx * maxSpd, lerpAmt);
+        r.vel.z = THREE.MathUtils.lerp(r.vel.z, mz * maxSpd, lerpAmt);
+      }
+
+      for (const wz of windZones) {
+        if (Math.abs(r.pos.x - wz.x) < wz.w/2 && Math.abs(r.pos.z - wz.z) < wz.d/2) r.vel.x += wz.forceX * dt;
+      }
+
+      const horizSpd = Math.hypot(r.vel.x, r.vel.z);
+      if (horizSpd > 0.8) {
+        const targetYaw = Math.atan2(r.vel.x, r.vel.z);
+        let diff = targetYaw - r.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        r.yaw += diff * Math.min(1, 12 * dt);
+      }
+
+      if (r.jumpBuffer > 0 && r.coyoteTime > 0 && r.stumbleTimer <= 0) {
+        const jMul = r.featherTimer > 0 ? 1.36 : 1.0;
+        r.vel.y = r.charDef.jumpForce * jMul;
+        r.onGround = false; r.coyoteTime = 0; r.jumpBuffer = 0;
+        if (r.controlType === 'human') {
+          AudioEngine.sfxJump(); Input.rumble(r.playerIdx, 0.18, 0.25, 70);
+          if (r.featherTimer > 0) spawnHypePopup('FROST-WING JUMP!', 'text-emerald-300', r.playerIdx);
+        }
+        spawnParticles(r.pos, r.surface === 'ice' ? 0xbae6fd : 0xffffff, 6, 2.8, 2.6, 0.34);
+      }
+
+      if (diveEdge && r.diveTimer <= 0 && r.stumbleTimer <= 0 && r.stamina >= 15) {
+        r.diveTimer = 0.42; r.stamina -= 15;
+        const dirX = Math.sin(r.yaw), dirZ = Math.cos(r.yaw);
+        r.vel.x = dirX * (maxSpd + 9.5); r.vel.z = dirZ * (maxSpd + 9.5);
+        if (r.onGround) r.vel.y = 5.6;
+        if (r.controlType === 'human') { AudioEngine.sfxDive(); Input.rumble(r.playerIdx, 0.3, 0.4, 90); GameState.shakeTimer = 0.1; }
+        spawnParticles(r.pos, 0x38bdf8, 6, 3, 2, 0.38);
+      }
+
+      r.vel.y -= (r.featherTimer > 0 ? 27 : 36) * dt;
+      const prevY = r.pos.y;
+      r.pos.addScaledVector(r.vel, dt);
+
+      r.onGround = false;
+      for (const p of platforms) {
+        if (!p.solid) continue;
+        if (
+          r.pos.x >= p.x - p.w/2 - 0.38 && r.pos.x <= p.x + p.w/2 + 0.38 &&
+          r.pos.z >= p.z - p.d/2 - 0.38 && r.pos.z <= p.z + p.d/2 + 0.38
+        ) {
+          if (r.vel.y <= 0 && prevY >= p.y - 0.7 && r.pos.y <= p.y + 0.28) {
+            r.pos.y = p.y; r.vel.y = 0; r.onGround = true; r.coyoteTime = 0.15;
+            r.surface = p.surface;
+            if (p.conveyor !== 0) r.pos.z -= p.conveyor * 11.5 * dt;
+          }
+        }
+      }
+
+      for (const jp of jumpPads) {
+        if (Math.hypot(r.pos.x - jp.x, r.pos.z - jp.z) < jp.radius && Math.abs(r.pos.y - jp.y) < 1.6) {
+          r.vel.y = jp.power; r.onGround = false;
+          if (r.controlType === 'human') {
+            AudioEngine.sfxSpring(); Input.rumble(r.playerIdx, 0.4, 0.6, 130);
+            spawnHypePopup('SKI-JUMP BOOST!', 'text-sky-300', r.playerIdx);
+          }
+          spawnParticles(r.pos, 0x7dd3fc, 10, 4, 6, 0.45);
+        }
+      }
+
+      for (const br of boostRings) {
+        if (Math.hypot(r.pos.x - br.x, r.pos.z - br.z) < br.radius && Math.abs(r.pos.y + 1.0 - br.y) < 2.6 && r.boostTimer < 0.8) {
+          r.boostTimer = 2.0; r.stamina = Math.min(100, r.stamina + 40);
+          if (r.controlType === 'human') {
+            AudioEngine.sfxBoost(); Input.rumble(r.playerIdx, 0.25, 0.35, 110); GameState.shakeTimer = 0.14;
+            spawnHypePopup('HOT COCOA TURBO!', 'text-amber-200', r.playerIdx);
+          }
+          spawnParticles(br.mesh.position, 0xfde047, 10, 5, 4, 0.5);
+        }
+      }
+
+      for (const st of stars) {
+        if (!st.collected && Math.hypot(r.pos.x - st.x, r.pos.z - st.z) < 1.5 && Math.abs(r.pos.y + 1.0 - st.y) < 1.8) {
+          st.collected = true; st.mesh.visible = false;
+          r.stars++; r.stamina = Math.min(100, r.stamina + 12);
+          if (r.controlType === 'human') AudioEngine.sfxStar();
+          spawnParticles(st.mesh.position, 0xfef08a, 6, 3, 3, 0.38);
+        }
+      }
+
+      for (const pu of powerups) {
+        if (pu.cooldown <= 0 && Math.hypot(r.pos.x - pu.x, r.pos.z - pu.z) < 1.7 && Math.abs(r.pos.y + 1.0 - pu.y) < 2.0) {
+          pu.cooldown = 4.0; pu.mesh.visible = false;
+          if (pu.kind === 'turbo') { r.boostTimer = 5.0; r.stamina = 100; }
+          else if (pu.kind === 'feather') { r.featherTimer = 6.5; }
+          else if (pu.kind === 'shield') { r.hasShield = true; }
+          if (r.controlType === 'human') {
+            AudioEngine.sfxPowerup(); Input.rumble(r.playerIdx, 0.35, 0.5, 120);
+            const labels = { turbo: '☕ HOT COCOA TURBO!', feather: '🪽 FROST-WING GLIDER!', shield: '🛡️ ICE-AEGIS SHIELD!' };
+            spawnHypePopup(labels[pu.kind], 'text-amber-200', r.playerIdx);
+          }
+          spawnParticles(pu.mesh.position, 0x38bdf8, 12, 6, 5, 0.55);
+        }
+      }
+
+      const hitObstacle = () => {
+        if (r.hasShield) {
+          r.hasShield = false; r.invulnTimer = 1.0;
+          if (r.controlType === 'human') { AudioEngine.sfxShieldBreak(); spawnHypePopup('ICE SHIELD SMASH!', 'text-sky-300', r.playerIdx); }
+          spawnParticles(r.pos, 0x38bdf8, 12, 6, 5, 0.45);
+          return;
+        }
+        r.stumbleTimer = 0.55 * r.charDef.stability;
+        r.invulnTimer = 1.0; r.vel.y = 6.5; r.vel.z = 5.5;
+        if (r.controlType === 'human') { AudioEngine.sfxBonk(); Input.rumble(r.playerIdx, 0.65, 0.85, 160); GameState.shakeTimer = 0.18; }
+      };
+
+      if (r.invulnTimer <= 0 && r.boostTimer <= 1.8) {
+        for (const ob of obstacles) {
+          if (ob.type === 'hurdle') {
+            if (Math.abs(r.pos.z - ob.z) < 0.65 && Math.abs(r.pos.x - ob.x) < ob.w/2 && r.pos.y < ob.y + 1.15) hitObstacle();
+          } else if (ob.type === 'sweeper') {
+            const dx = r.pos.x - ob.x, dz = r.pos.z - ob.z;
+            if (Math.hypot(dx, dz) < ob.radius && Math.abs(r.pos.y - ob.y) < 1.35) {
+              const px = Math.cos(ob.angle), pz = -Math.sin(ob.angle);
+              if (Math.abs(dx * pz - dz * px) < 0.75) hitObstacle();
+            }
+          } else if (ob.type === 'pendulum') {
+            if (Math.abs(r.pos.z - ob.z) < 1.3 && Math.abs(r.pos.x - ob.curX) < 1.6 && Math.abs(r.pos.y - ob.y) < 2.2) hitObstacle();
+          } else if (ob.type === 'boulder') {
+            if (Math.hypot(r.pos.x - ob.x, r.pos.z - ob.z) < 1.7 && Math.abs(r.pos.y - ob.y) < 2.3) hitObstacle();
+          }
+        }
+      }
+
+      for (const cp of checkpoints) {
+        if (r.pos.z <= cp.z && r.lastCheckpoint.z > cp.z + 1) {
+          r.lastCheckpoint.set(cp.x + ((r.charIdx % 9) - 4) * 1.1, cp.y, cp.z);
+          if (r.controlType === 'human') { AudioEngine.sfxCheckpoint(); spawnHypePopup('❄️ CHECKPOINT!', 'text-emerald-300', r.playerIdx); }
+        }
+      }
+
+      if (r.pos.y < -16) {
+        r.pos.copy(r.lastCheckpoint); r.vel.set(0, 0, 0); r.invulnTimer = 1.2; r.falls++;
+        if (r.controlType === 'human') showToast(`❄️ ${r.charDef.name} respawned at Checkpoint!`);
+      }
+
+      if (r.pos.z <= finishZ && !r.finished) {
+        r.finished = true; r.finishTime = GameState.raceTime;
+        spawnParticles(r.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 0xfde047, 24, 12, 12, 1.3);
+        spawnParticles(r.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 0x38bdf8, 20, 12, 12, 1.3);
+        if (r.controlType === 'human') {
+          AudioEngine.sfxVictory(); Input.rumble(r.playerIdx, 0.7, 0.9, 320);
+          spawnHypePopup('🏁 WINTER FINISH! 🏁', 'text-amber-200', r.playerIdx);
+        }
+        checkRaceCompletion();
+      }
+
+      // Snow-kick / Ice-shaving spray & cold breath vapor puffs
+      if (r.controlType === 'human' && r.onGround && horizSpd > 8 && Math.random() < 0.30) {
+        const sprayCol = r.boostTimer > 0 ? 0xf97316 : (r.surface === 'ice' ? 0x7dd3fc : 0xffffff);
+        spawnParticles(r.pos, sprayCol, 1, 1.4, 1.4, 0.26);
+      }
+
+      r.mesh.position.copy(r.pos);
+      r.mesh.rotation.y = r.yaw;
+      let animState = 'idle';
+      if (r.stumbleTimer > 0) animState = 'stumble';
+      else if (r.diveTimer > 0) animState = 'dive';
+      else if (!r.onGround) animState = 'jump';
+      else if (horizSpd > 1.2) animState = (r.surface === 'ice' || r.surface === 'thinice') ? 'skate' : 'run';
+      animateCharacter(r.mesh, animState, r.animTime, Math.min(1, horizSpd / 25));
+    }
+
+    function updateCameraForRacer(cam, racer, dt) {
+      const dist = 8.2, height = 4.2;
+      const sinY = Math.sin(racer.camYaw), cosY = Math.cos(racer.camYaw);
+      const desiredPos = new THREE.Vector3(racer.pos.x + sinY * dist, racer.pos.y + height, racer.pos.z + cosY * dist);
+      if (GameState.shakeTimer > 0) {
+        desiredPos.x += (Math.random() - 0.5) * 0.42;
+        desiredPos.y += (Math.random() - 0.5) * 0.42;
+      }
+      cam.position.lerp(desiredPos, Math.min(1, 9 * dt));
+      cam.lookAt(racer.pos.x, racer.pos.y + 1.6, racer.pos.z - 5);
+
+      const spd = Math.hypot(racer.vel.x, racer.vel.z);
+      const targetFov = 62 + Math.min(18, Math.max(0, (spd - 16) * 1.4));
+      cam.fov = THREE.MathUtils.lerp(cam.fov, targetFov, 6 * dt);
+      cam.updateProjectionMatrix();
+    }
+
+    function checkRaceCompletion() {
+      const humans = racers.filter(r => r.controlType === 'human');
+      if (humans.every(h => h.finished) && !GameState.raceFinished) {
+        GameState.raceFinished = true;
+        // Save localStorage Personal Best
+        const cid = GameState.championshipActive ? COURSES[GameState.championshipEventIdx].id : COURSES[GameState.selectedCourseIdx].id;
+        const bestHuman = Math.min(...humans.map(h => h.finishTime));
+        try {
+          const prev = parseFloat(localStorage.getItem('skyline_winter_pb_' + cid));
+          if (!prev || bestHuman < prev) localStorage.setItem('skyline_winter_pb_' + cid, bestHuman.toFixed(2));
+        } catch(e) {}
+
+        racers.forEach(r => {
+          if (!r.finished) {
+            const remDist = Math.max(2, r.pos.z - finishZ);
+            r.finishTime = GameState.raceTime + remDist / (r.charDef.maxSpeed * 0.85);
+            r.finished = true;
+          }
+        });
+        setTimeout(() => openVictoryPodium(), 1400);
+      }
+    }
+
+    // =========================================================================
+    // 11. UI & SCREEN FLOW CONTROLLERS
+    // =========================================================================
+    function showScreen(id) {
+      ['screen-title', 'screen-charselect', 'screen-courseselect', 'screen-hud', 'screen-pause', 'screen-podium'].forEach(s => {
+        document.getElementById(s).classList.add('hidden-screen');
+      });
+      if (id) document.getElementById(id).classList.remove('hidden-screen');
+      document.getElementById('split-divider').classList.toggle('hidden-screen', !(id === 'screen-hud' && GameState.mode === '2p'));
+      document.getElementById('touch-controls').classList.toggle('hidden-screen', !(id === 'screen-hud' && Input.touchEnabled));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg; el.style.opacity = '1';
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    }
+
+    function updateTitleFocus() {
+      document.getElementById('btn-play-1p').classList.toggle('focused', GameState.menuFocus === 0);
+      document.getElementById('btn-play-2p').classList.toggle('focused', GameState.menuFocus === 1);
+    }
+
+    function setFieldSize(size) {
+      GameState.fieldSize = size;
+      document.getElementById('btn-field-19').className = size === 19 ? 'px-4 py-1.5 rounded-full text-xs font-black tracking-wide bg-amber-300 text-slate-950 transition' : 'px-4 py-1.5 rounded-full text-xs font-black tracking-wide text-sky-100 hover:text-white transition';
+      document.getElementById('btn-field-8').className = size === 8 ? 'px-4 py-1.5 rounded-full text-xs font-black tracking-wide bg-sky-400 text-slate-950 transition' : 'px-4 py-1.5 rounded-full text-xs font-black tracking-wide text-sky-100 hover:text-white transition';
+    }
+
+    function openTitle() {
+      GameState.screen = 'title';
+      GameState.championshipActive = false;
+      showScreen('screen-title');
+      updateTitleFocus();
+      buildCourse('arena');
+      onResize();
+    }
+
+    function startMode(mode) {
+      AudioEngine.init(); AudioEngine.startMusic(168);
+      GameState.mode = mode;
+      if (mode === '2p' && GameState.p1CharIdx === GameState.p2CharIdx) GameState.p2CharIdx = (GameState.p1CharIdx + 1) % CHARACTERS.length;
+      openCharSelect();
+    }
+
+    function openCharSelect() {
+      GameState.screen = 'charselect';
+      showScreen('screen-charselect');
+      const fieldTxt = GameState.fieldSize === 19 ? 'ALL 19 FESTIVAL' : '8 RACERS (PRO)';
+      document.getElementById('char-mode-subtitle').textContent = GameState.mode === '2p' ? `2P SPLIT-SCREEN • ${fieldTxt}` : `1P WINTER ADVENTURE • ${fieldTxt}`;
+      document.getElementById('p2-stat-panel').classList.toggle('hidden-screen', GameState.mode !== '2p');
+      document.getElementById('p2-hint-txt').classList.toggle('hidden-screen', GameState.mode !== '2p');
+      buildCharSelectScene();
+      refreshCharSelectUI(false);
+      onResize();
+    }
+
+    function buildCharSelectScene() {
+      clearSceneGroups();
+      previewGroup = new THREE.Group();
+      scene.add(previewGroup);
+      scene.background = new THREE.Color(0x0c2d57);
+      scene.fog = new THREE.FogExp2(0x1e3a8a, 0.008);
+      createSnowfall(previewGroup, 350, false);
+
+      const floor = new THREE.Mesh(
+        new THREE.CylinderGeometry(10, 11, 1.2, 32),
+        new THREE.MeshStandardMaterial({ map: Textures.glacierIce, roughness: 0.18 })
+      );
+      floor.position.set(1.8, -0.6, 0);
+      previewGroup.add(floor);
+
+      const pedMat1 = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25 });
+      const pedMat2 = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.25 });
+      if (GameState.mode === '1p') {
+        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.4, 24), pedMat1);
+        p1.position.set(2.0, 0.2, 0); previewGroup.add(p1);
+      } else {
+        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 0.4, 24), pedMat1); p1.position.set(0.7, 0.2, 0);
+        const p2 = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 0.4, 24), pedMat2); p2.position.set(3.3, 0.2, 0);
+        previewGroup.add(p1, p2);
+      }
+      cam1.position.set(0, 2.7, 7.6); cam1.lookAt(0.5, 1.3, 0);
+      rebuildPreviewCharacters();
+    }
+
+    function rebuildPreviewCharacters() {
+      previewMeshes.forEach(m => previewGroup.remove(m));
+      previewMeshes = [];
+      const m1 = buildCharacterMesh(CHARACTERS[GameState.p1CharIdx], false);
+      m1.position.set(GameState.mode === '2p' ? 0.7 : 2.0, 0.4, 0);
+      previewGroup.add(m1); previewMeshes.push(m1);
+
+      if (GameState.mode === '2p') {
+        const m2 = buildCharacterMesh(CHARACTERS[GameState.p2CharIdx], false);
+        m2.position.set(3.3, 0.4, 0);
+        previewGroup.add(m2); previewMeshes.push(m2);
+      }
+    }
+
+    function triggerPreviewEmote(idx) {
+      previewEmoteTimers[idx] = 1.0;
+      AudioEngine.sfxJump();
+    }
+
+    function refreshCharSelectUI(scrollToP1 = false) {
+      const c1 = CHARACTERS[GameState.p1CharIdx];
+      document.getElementById('p1-char-name').textContent = c1.name;
+      document.getElementById('p1-role-tag').textContent = c1.role;
+      document.getElementById('p1-char-desc').textContent = `${c1.tag} • ${c1.desc}`;
+      document.getElementById('p1-bar-speed').style.width = c1.stats.speed + '%';
+      document.getElementById('p1-bar-jump').style.width = c1.stats.jump + '%';
+      document.getElementById('p1-bar-grip').style.width = c1.stats.grip + '%';
+      document.getElementById('p1-bar-stab').style.width = c1.stats.stability + '%';
+
+      if (GameState.mode === '2p') {
+        const c2 = CHARACTERS[GameState.p2CharIdx];
+        document.getElementById('p2-char-name').textContent = c2.name;
+        document.getElementById('p2-role-tag').textContent = c2.role;
+        document.getElementById('p2-char-desc').textContent = `${c2.tag} • ${c2.desc}`;
+        document.getElementById('p2-bar-speed').style.width = c2.stats.speed + '%';
+        document.getElementById('p2-bar-jump').style.width = c2.stats.jump + '%';
+        document.getElementById('p2-bar-grip').style.width = c2.stats.grip + '%';
+        document.getElementById('p2-bar-stab').style.width = c2.stats.stability + '%';
+      }
+
+      const grid = document.getElementById('roster-grid');
+      grid.innerHTML = '';
+      CHARACTERS.forEach((ch, i) => {
+        const isP1 = i === GameState.p1CharIdx;
+        const isP2 = GameState.mode === '2p' && i === GameState.p2CharIdx;
+        const btn = document.createElement('button');
+        btn.className = `frost-panel rounded-xl p-2 text-left card-selectable relative ${isP1 ? 'card-p1' : ''} ${isP2 ? 'card-p2' : ''}`;
+        const hex = '#' + ch.primary.toString(16).padStart(6, '0');
+        btn.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="w-3.5 h-3.5 rounded-full border border-white/60" style="background:${hex}"></span>
+            <div class="flex gap-1">
+              ${isP1 ? '<span class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 text-[9px] font-black">P1</span>' : ''}
+              ${isP2 ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-black">P2</span>' : ''}
+            </div>
+          </div>
+          <div class="font-black text-xs sm:text-sm leading-tight truncate">${ch.name}</div>
+          <div class="text-[9px] text-sky-200/80 font-bold truncate">${ch.tag}</div>
+          <div class="text-[9px] text-amber-200 font-semibold truncate">${ch.role}</div>
+        `;
+        btn.onclick = (e) => {
+          AudioEngine.sfxClick();
+          if (GameState.mode === '2p' && e.shiftKey) {
+            if (i !== GameState.p1CharIdx) { GameState.p2CharIdx = i; triggerPreviewEmote(1); }
+          } else {
+            if (GameState.mode === '2p' && i === GameState.p2CharIdx) GameState.p2CharIdx = GameState.p1CharIdx;
+            GameState.p1CharIdx = i; triggerPreviewEmote(0);
+          }
+          refreshCharSelectUI(false);
+        };
+        grid.appendChild(btn);
+        if (scrollToP1 && isP1) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      if (previewGroup) rebuildPreviewCharacters();
+    }
+
+    function openCourseSelect() {
+      GameState.screen = 'courseselect';
+      showScreen('screen-courseselect');
+      refreshCourseSelectUI();
+    }
+
+    function refreshCourseSelectUI() {
+      const container = document.getElementById('course-cards');
+      container.innerHTML = '';
+      COURSES.forEach((c, idx) => {
+        const sel = idx === GameState.selectedCourseIdx;
+        let pbTxt = '';
+        try {
+          const pb = localStorage.getItem('skyline_winter_pb_' + c.id);
+          if (pb) pbTxt = ` • BEST ${pb}s`;
+        } catch(e) {}
+        const card = document.createElement('div');
+        card.className = `frost-panel rounded-2xl p-3.5 flex flex-col justify-between card-selectable ${sel ? 'focused' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${c.accent} flex items-center justify-center text-lg shadow-lg">${c.badge}</div>
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-black tracking-wide ${c.diffColor}">${c.diffLabel}</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-black italic mt-1 mb-1">${c.name}</h3>
+            <p class="text-[11px] text-sky-100/85 leading-relaxed">${c.desc}</p>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] font-black">
+            <span class="${sel ? 'text-amber-200' : 'text-sky-200/70'}">${sel ? '● SELECTED' : 'SELECT'}</span>
+            <span>${c.length > 0 ? c.length + 'm' + pbTxt : '10 STAGES'}</span>
+          </div>
+        `;
+        card.onclick = () => { AudioEngine.sfxClick(); GameState.selectedCourseIdx = idx; refreshCourseSelectUI(); };
+        container.appendChild(card);
+      });
+    }
+
+    function startSelectedCourse() {
+      const c = COURSES[GameState.selectedCourseIdx];
+      if (c.id === 'championship') {
+        GameState.championshipActive = true;
+        GameState.championshipEventIdx = 0;
+        GameState.championshipPoints = new Array(CHARACTERS.length).fill(0);
+        launchRace(COURSES[0].id);
+      } else {
+        GameState.championshipActive = false;
+        launchRace(c.id);
+      }
+    }
+
+    function launchRace(courseId) {
+      GameState.screen = 'race';
+      GameState.raceTime = 0;
+      GameState.raceStarted = false;
+      GameState.raceFinished = false;
+
+      const courseObj = COURSES.find(c => c.id === courseId) || COURSES[0];
+      document.getElementById('hud-course-name').textContent = GameState.championshipActive
+        ? `CUP ${GameState.championshipEventIdx + 1}/10: ${courseObj.name}`
+        : courseObj.name;
+
+      document.getElementById('hud-p1-name').textContent = CHARACTERS[GameState.p1CharIdx].name;
+      document.getElementById('hud-p2').classList.toggle('hidden-screen', GameState.mode !== '2p');
+      if (GameState.mode === '2p') document.getElementById('hud-p2-name').textContent = CHARACTERS[GameState.p2CharIdx].name;
+
+      showScreen('screen-hud');
+      buildCourse(courseId);
+      createRacers();
+      onResize();
+
+      const p1 = racers.find(r => r.playerIdx === 0);
+      if (p1) cam1.position.set(p1.pos.x, p1.pos.y + 4.2, p1.pos.z + 8.4);
+      if (GameState.mode === '2p') {
+        const p2 = racers.find(r => r.playerIdx === 1);
+        if (p2) cam2.position.set(p2.pos.x, p2.pos.y + 4.2, p2.pos.z + 8.4);
+      }
+
+      AudioEngine.startMusic(courseObj.tempo || 160);
+      runCountdown();
+    }
+
+    function runCountdown() {
+      const box = document.getElementById('race-countdown');
+      const txt = document.getElementById('countdown-text');
+      box.classList.remove('hidden-screen');
+      const steps = ['3', '2', '1', 'GO!'];
+      let i = 0;
+      const tick = () => {
+        if (GameState.screen !== 'race') { box.classList.add('hidden-screen'); return; }
+        txt.textContent = steps[i];
+        txt.classList.remove('countdown-pop'); void txt.offsetWidth; txt.classList.add('countdown-pop');
+        AudioEngine.sfxCountdown(i === 3);
+        if (i === 3) {
+          GameState.raceStarted = true;
+          setTimeout(() => box.classList.add('hidden-screen'), 650);
+        } else { i++; setTimeout(tick, 800); }
+      };
+      tick();
+    }
+
+    function togglePause() {
+      if (GameState.screen === 'race') {
+        GameState.screen = 'pause';
+        document.getElementById('screen-pause').classList.remove('hidden-screen');
+      } else if (GameState.screen === 'pause') {
+        GameState.screen = 'race';
+        document.getElementById('screen-pause').classList.add('hidden-screen');
+      }
+    }
+
+    function openVictoryPodium() {
+      GameState.screen = 'podium';
+      showScreen('screen-podium');
+      document.getElementById('speed-lines').style.opacity = '0';
+
+      const sorted = [...racers].sort((a, b) => a.finishTime - b.finishTime);
+      if (GameState.championshipActive) {
+        sorted.forEach((r, rank) => { GameState.championshipPoints[r.charIdx] += Math.max(1, sorted.length - rank); });
+      }
+
+      document.getElementById('podium-standings-hdr').textContent = `OFFICIAL WINTER STANDINGS (${sorted.length} ATHLETES)`;
+      const list = document.getElementById('podium-results-list');
+      list.innerHTML = '';
+      sorted.forEach((r, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}th`;
+        const tag = r.playerIdx === 0 ? '<span class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 text-[10px] font-black ml-1.5">P1</span>'
+          : (r.playerIdx === 1 ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-black ml-1.5">P2</span>' : '');
+        const ptsTxt = GameState.championshipActive ? `<span class="text-amber-200 font-black ml-2">${GameState.championshipPoints[r.charIdx]} pts</span>` : '';
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-slate-900/75 rounded-xl px-3 py-1.5 border border-sky-200/15 text-xs sm:text-sm';
+        row.innerHTML = `
+          <div class="flex items-center font-bold">
+            <span class="w-8 text-center mr-1.5">${medal}</span>
+            <span>${r.charDef.name}</span>${tag}
+          </div>
+          <div class="font-tech text-sky-200">❄️${r.stars} • ${r.finishTime.toFixed(2)}s ${ptsTxt}</div>
+        `;
+        list.appendChild(row);
+      });
+
+      const isMoreCup = GameState.championshipActive && GameState.championshipEventIdx < 9;
+      document.getElementById('btn-podium-next-txt').textContent = isMoreCup ? 'NEXT WINTER STAGE' : 'RACE AGAIN';
+      document.getElementById('podium-subtitle').textContent = GameState.championshipActive
+        ? (isMoreCup ? `WINTER CHAMPIONSHIP STAGE ${GameState.championshipEventIdx + 1}/10 COMPLETE` : '🏆 GRAND WINTER CHAMPIONSHIP FINAL 🏆')
+        : 'WINTER SCHOOL EVENT COMPLETE';
+
+      clearSceneGroups();
+      podiumGroup = new THREE.Group();
+      scene.add(podiumGroup);
+      scene.background = new THREE.Color(0x0c2d57);
+      scene.fog = new THREE.FogExp2(0x1e3a8a, 0.008);
+      createSnowfall(podiumGroup, 400, false);
+
+      const ground = new THREE.Mesh(new THREE.CylinderGeometry(14, 15, 1, 32), new THREE.MeshStandardMaterial({ map: Textures.snowTrack }));
+      ground.position.y = -0.5; podiumGroup.add(ground);
+
+      const heights = [2.6, 1.8, 1.2], xs = [0, -2.7, 2.7], colors = [0xfde047, 0xe2e8f0, 0xd97736];
+      previewMeshes = [];
+      sorted.slice(0, 3).forEach((r, idx) => {
+        const block = new THREE.Mesh(new THREE.BoxGeometry(2.2, heights[idx], 2.2), new THREE.MeshStandardMaterial({ color: colors[idx], roughness: 0.3 }));
+        block.position.set(xs[idx], heights[idx] / 2, 0); podiumGroup.add(block);
+        const m = buildCharacterMesh(r.charDef, true);
+        m.position.set(xs[idx], heights[idx], 0); podiumGroup.add(m);
+        previewMeshes.push(m);
+      });
+
+      cam1.position.set(0, 3.8, 10.2); cam1.lookAt(0, 2.2, 0);
+      onResize();
+      AudioEngine.sfxVictory();
+    }
+
+    // =========================================================================
+    // 12. HUD UPDATE & MAIN RENDER LOOP
+    // =========================================================================
+    function formatTime(t) {
+      const mins = Math.floor(t / 60), secs = Math.floor(t % 60), ms = Math.floor((t % 1) * 100);
+      return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${String(ms).padStart(2,'0')}`;
+    }
+
+    function ordinal(n) {
+      const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-timer').textContent = formatTime(GameState.raceTime);
+      const ranked = [...racers].sort((a, b) => a.pos.z - b.pos.z);
+      let anyFast = false;
+
+      [0, 1].forEach(pIdx => {
+        if (pIdx === 1 && GameState.mode !== '2p') return;
+        const r = racers.find(x => x.playerIdx === pIdx);
+        if (!r) return;
+        const rankNum = ranked.indexOf(r) + 1;
+        const spdKmh = Math.round(Math.hypot(r.vel.x, r.vel.z) * 1.85);
+        if (spdKmh > 42) anyFast = true;
+        const prog = Math.min(100, Math.max(0, Math.round((-r.pos.z / Math.abs(finishZ)) * 100)));
+
+        const pref = `hud-p${pIdx + 1}`;
+        document.getElementById(`${pref}-rank`).textContent = `${ordinal(rankNum)}/${racers.length}`;
+        document.getElementById(`${pref}-stars`).textContent = `❄️ ${r.stars}`;
+        document.getElementById(`${pref}-speed`).textContent = `${spdKmh} km/h`;
+        document.getElementById(`${pref}-stamina`).style.width = `${r.stamina}%`;
+        document.getElementById(`${pref}-prog`).style.width = `${prog}%`;
+        document.getElementById(`${pref}-prog-txt`).textContent = `${prog}%`;
+        document.getElementById(`${pref}-surface`).textContent = `${r.surface.toUpperCase()} • FALLS: ${r.falls}`;
+
+        let puText = '⚡ READY';
+        if (r.boostTimer > 0.2) puText = '☕ HOT COCOA TURBO!';
+        else if (r.featherTimer > 0.2) puText = '🪽 FROST-WING GLIDE!';
+        else if (r.hasShield) puText = '🛡️ ICE-AEGIS SHIELD';
+        document.getElementById(`${pref}-powerup`).textContent = puText;
+      });
+      document.getElementById('speed-lines').style.opacity = anyFast ? '1' : '0';
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const elapsed = clock.elapsedTime;
+      if (GameState.shakeTimer > 0) GameState.shakeTimer -= dt;
+
+      Input.pollMenuNavigation(dt);
+      updateSnowfall(dt);
+      auroraMeshes.forEach((m, i) => { m.position.y = 62 + i * 8 + Math.sin(elapsed * 0.6 + i) * 3; });
+
+      if (GameState.screen === 'title' || GameState.screen === 'courseselect') {
+        cam1.position.set(Math.sin(elapsed * 0.20) * 32, 18, -70 + Math.cos(elapsed * 0.20) * 38);
+        cam1.lookAt(0, 4, -140);
+        renderer.setScissorTest(false); renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+        renderer.render(scene, cam1);
+      } else if (GameState.screen === 'charselect') {
+        previewMeshes.forEach((m, i) => {
+          m.rotation.y += dt * 0.72;
+          if (previewEmoteTimers[i] > 0) { previewEmoteTimers[i] -= dt; animateCharacter(m, 'emote', elapsed); }
+          else animateCharacter(m, 'idle', elapsed);
+        });
+        renderer.setScissorTest(false); renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+        renderer.render(scene, cam1);
+      } else if (GameState.screen === 'podium') {
+        previewMeshes.forEach((m, i) => animateCharacter(m, 'victory', elapsed + i * 0.4));
+        if (Math.random() < 0.28) {
+          const cols = [0xfde047, 0x38bdf8, 0xfb7185, 0x34d399, 0xc084fc];
+          spawnParticles(new THREE.Vector3((Math.random()-0.5)*11, 6.8, (Math.random()-0.5)*4), cols[Math.floor(Math.random()*cols.length)], 5, 6.5, 4.5, 1.4);
+        }
+        updateParticles(dt);
+        renderer.setScissorTest(false); renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+        renderer.render(scene, cam1);
+      } else if (GameState.screen === 'race') {
+        if (GameState.raceStarted && !GameState.raceFinished) GameState.raceTime += dt;
+
+        platforms.forEach(p => {
+          if (p.moving) {
+            p.x = p.baseX + Math.sin(elapsed * p.moving.speed + p.moving.phase) * p.moving.amp;
+            p.mesh.position.x = p.x;
+          }
+          if (p.vanish) {
+            const wave = Math.sin(elapsed * 1.9 + p.vanishPhase);
+            p.solid = wave > -0.35;
+            p.mesh.visible = p.solid;
+            p.mesh.material.opacity = wave > 0 ? 0.85 : 0.35;
+          }
+        });
+
+        obstacles.forEach(ob => {
+          if (ob.type === 'sweeper') { ob.angle += ob.speed * dt; ob.mesh.rotation.y = ob.angle; }
+          else if (ob.type === 'pendulum') {
+            const ang = Math.sin(elapsed * ob.speed + ob.phase) * 0.85;
+            ob.mesh.rotation.z = ang; ob.curX = ob.x + Math.sin(ang) * 7.6;
+          } else if (ob.type === 'boulder') {
+            ob.z += ob.speed * dt;
+            if (ob.z > ob.zEnd) ob.z = ob.zStart;
+            ob.mesh.position.z = ob.z; ob.mesh.rotation.x += 5.5 * dt;
+          }
+        });
+
+        boostRings.forEach(br => { br.mesh.rotation.z += dt * 1.8; });
+        stars.forEach(st => { if (!st.collected) st.mesh.rotation.y += dt * 2.6; });
+        powerups.forEach(pu => {
+          if (pu.cooldown > 0) { pu.cooldown -= dt; if (pu.cooldown <= 0) pu.mesh.visible = true; }
+          else { pu.mesh.rotation.y += dt * 2.2; pu.mesh.position.y = pu.y + Math.sin(elapsed * 4) * 0.2; }
+        });
+
+        racers.forEach(r => updateRacer(r, dt));
+        updateParticles(dt);
+        updateHUD();
+
+        const p1 = racers.find(r => r.playerIdx === 0);
+        if (GameState.mode === '2p') {
+          const p2 = racers.find(r => r.playerIdx === 1);
+          if (p1) updateCameraForRacer(cam1, p1, dt);
+          if (p2) updateCameraForRacer(cam2, p2, dt);
+          const w = window.innerWidth, h = window.innerHeight, half = Math.floor(w / 2);
+          renderer.setScissorTest(true);
+          renderer.setViewport(0, 0, half, h); renderer.setScissor(0, 0, half, h); renderer.render(scene, cam1);
+          renderer.setViewport(half, 0, w - half, h); renderer.setScissor(half, 0, w - half, h); renderer.render(scene, cam2);
+        } else {
+          if (p1) updateCameraForRacer(cam1, p1, dt);
+          renderer.setScissorTest(false); renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+          renderer.render(scene, cam1);
+        }
+      } else if (GameState.screen === 'pause') {
+        if (GameState.mode === '2p') {
+          const w = window.innerWidth, h = window.innerHeight, half = Math.floor(w / 2);
+          renderer.setScissorTest(true);
+          renderer.setViewport(0, 0, half, h); renderer.setScissor(0, 0, half, h); renderer.render(scene, cam1);
+          renderer.setViewport(half, 0, w - half, h); renderer.setScissor(half, 0, w - half, h); renderer.render(scene, cam2);
+        } else {
+          renderer.setScissorTest(false); renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+          renderer.render(scene, cam1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 13. UI BINDINGS & BOOTSTRAP
+    // =========================================================================
+    function bindUI() {
+      document.getElementById('btn-field-19').onclick = () => { AudioEngine.sfxClick(); setFieldSize(19); };
+      document.getElementById('btn-field-8').onclick = () => { AudioEngine.sfxClick(); setFieldSize(8); };
+      document.getElementById('btn-play-1p').onclick = () => { AudioEngine.sfxClick(); startMode('1p'); };
+      document.getElementById('btn-play-2p').onclick = () => { AudioEngine.sfxClick(); startMode('2p'); };
+
+      document.getElementById('btn-char-back').onclick = () => { AudioEngine.sfxClick(); openTitle(); };
+      document.getElementById('btn-char-confirm').onclick = () => { AudioEngine.sfxClick(); openCourseSelect(); };
+      document.getElementById('btn-p1-emote').onclick = () => triggerPreviewEmote(0);
+      document.getElementById('btn-p2-emote').onclick = () => triggerPreviewEmote(1);
+
+      document.getElementById('btn-course-back').onclick = () => { AudioEngine.sfxClick(); openCharSelect(); };
+      document.getElementById('btn-start-race').onclick = () => { AudioEngine.sfxClick(); startSelectedCourse(); };
+
+      document.getElementById('btn-hud-pause').onclick = () => togglePause();
+      document.getElementById('btn-pause-resume').onclick = () => togglePause();
+      document.getElementById('btn-pause-restart').onclick = () => {
+        togglePause();
+        const cid = GameState.championshipActive ? COURSES[GameState.championshipEventIdx].id : COURSES[GameState.selectedCourseIdx].id;
+        launchRace(cid);
+      };
+      document.getElementById('btn-pause-controls').onclick = () => document.getElementById('modal-controls').classList.remove('hidden-screen');
+      document.getElementById('btn-pause-chars').onclick = () => { document.getElementById('screen-pause').classList.add('hidden-screen'); openCharSelect(); };
+      document.getElementById('btn-pause-title').onclick = () => { document.getElementById('screen-pause').classList.add('hidden-screen'); openTitle(); };
+
+      document.getElementById('btn-podium-next').onclick = () => {
+        AudioEngine.sfxClick();
+        if (GameState.championshipActive && GameState.championshipEventIdx < 9) {
+          GameState.championshipEventIdx++;
+          launchRace(COURSES[GameState.championshipEventIdx].id);
+        } else {
+          startSelectedCourse();
+        }
+      };
+      document.getElementById('btn-podium-courses').onclick = () => { AudioEngine.sfxClick(); openCourseSelect(); };
+      document.getElementById('btn-podium-menu').onclick = () => { AudioEngine.sfxClick(); openTitle(); };
+
+      document.getElementById('btn-audio-toggle').onclick = () => AudioEngine.toggleMute();
+      document.getElementById('btn-touch-toggle').onclick = () => {
+        Input.touchEnabled = !Input.touchEnabled;
+        document.getElementById('touch-lbl').textContent = Input.touchEnabled ? 'TOUCH: ON' : 'TOUCH: OFF';
+        document.getElementById('touch-controls').classList.toggle('hidden-screen', !(GameState.screen === 'race' && Input.touchEnabled));
+      };
+      document.getElementById('btn-controls-top').onclick = () => document.getElementById('modal-controls').classList.remove('hidden-screen');
+      document.getElementById('btn-close-controls').onclick = () => document.getElementById('modal-controls').classList.add('hidden-screen');
+    }
+
+    window.onload = function() {
+      initThree();
+      Input.init();
+      bindUI();
+      openTitle();
+      animate();
+    };
+  })();
+  </script>
+</body>
+</html>
