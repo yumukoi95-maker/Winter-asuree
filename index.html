@@ -944,7 +944,7 @@
       touchEnabled: false,
       padStatus: [false, false],
       prevButtons: [{}, {}],
-      menuCooldown: 0,
+      menuCooldown: [0, 0],
       init() {
         window.addEventListener('keydown', e => {
           this.keys[e.code] = true;
